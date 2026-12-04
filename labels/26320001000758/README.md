@@ -1,0 +1,125 @@
+# TTB COLA Label Images - TTBID 26320001000758
+
+**Brand Name:** UNCLE NEAREST
+
+**Issue Date:** 12/01/2026
+
+**Origin Code:** 43
+
+**Product Class/Type:** 140
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26320001000758)
+
+## Label Images
+
+### Back Label
+
+![Back Label](./back_label.jpg)
+
+### Front Label
+
+![Front Label](./front_label.jpg)
+
+### Label 3
+
+![Label 3](./label_3.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+*1 image(s) excluded: text did not meet readability threshold*
+
+### Back Label
+
+UNCLE
+NEAREST
+MADEIRA CASK FINISH
+PREMIUM WHISKEY
+ROOTED IN THE REMARKABLE LEGACY
+OF NEAREST
+GREEN,
+THE
+WORLD'S
+FIRST
+KNOWN
+AFRICAN
+AMERICAN
+MASTER
+DISTILLER,
+THIS
+TENNESSEE
+WHISKEY IS A TRIBUTE TO GENERATIONS OF CRAFTS
+MANSHIP
+WITH
+THE
+EXPERTISE
+OF
+FOURTIME
+MASTER
+BLENDER
+OF
+THE
+YEAR
+VICTORIA
+EADY
+BUTLER ,
+IT
+IS
+FINISHED
+IN
+MADEIRA
+WINE CASKS,
+ADDING A DISTINCTIVE DIMENSION TO THE SIGNATURE
+SMOOTHNESS OF UNCLE NEAREST: A RARE EXPRESSION
+OF TRADITION AND INNOVATION:
+UNCLENEARESTCOM
+GOVERHMEHT WARIIHG: (1) ACCORDING
+TO THE SURGEOH GENERAL, WOMEN
+SHOULD HOT DRINK ALCOHOLIC
+BEVERAGES DURING PHEGHANCY
+BECAUSF Of thE HISK OF HIRTH DEFECTS
+(2) COHSUMPTHON OF AlCOhOLIl
+HEVERAGES IMPAIPS VOUR AbILITV TO
+8
+50091
+08004
+3
+DAIVE A CAp OF OPERATE MACHIVERY;
+ANI MAY CAUSE HEALTh PROBLEMS
+DISTILLED AND AGED IN TENNESSEE
+Bottled by Nearest Green Distillery
+Shelbyville, TN
+
+### Front Label
+
+4
+UNCLE
+UNCLE
+NEAREST
+UNCLE
+NEAREST
+NEAREST
+MADEIRA CASK FINISH
+MADEIRA CASK FINISH
+MADEIRA CASK FINISH
+PREMIUM WHISKEY
+PREMTUM WHISKEY
+PREMIUM WHISKEY
+Finished in Madeira wine casks, this Uncle
+Nearest Premium Whiskey reveals rich
+notes of dried fruit; toasted nuts, and
+warm
+spice, delivering & smooth, full
+bodied finish with Southern whiskey
+character and refined sweetness:
+V: EADY BUTLER ,
+FIFTH-GENERATION
+V
+Eady Ivtt
+MASTER BLENDER
+750 ML
+GREEN
+9
+1
+SHELBYVILLS"
