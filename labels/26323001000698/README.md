@@ -1,0 +1,81 @@
+# TTB COLA Label Images - TTBID 26323001000698
+
+**Brand Name:** QUINTESSENTIAL
+
+**Fanciful Name:** FIRST FILL AMONTILLADO SHERRY
+
+**Issue Date:** 12/02/2026
+
+**Origin Code:** 20
+
+**Product Class/Type:** 140
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26323001000698)
+
+## Label Images
+
+### Back Label
+
+![Back Label](./back_label.jpg)
+
+### Front Label
+
+![Front Label](./front_label.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Proof:** 116
+**Detected Age:** 8 Years
+
+### Back Label
+
+ME VT REF 15¢ | IA REF 5¢ Distded § bottled by
+CA CRV CEDAR RIDGE DISTILLERY
+
+GOVERNMENT WARNING: (1) ACCORDING TO SWISHER, IOWA, USA
+THE SURGEON GENERAL, WOMEN SHOULD
+NOT DRINK ALCOHOLIC BEVERAGES DURING
+
+PREGNANCY BECAUSE OF THE RISK OF BIRTH
+DEFECTS. (2) CONSUMPTION OF ALCOHOLIC
+BEVERAGES IMPAIRS YOUR ABILITY TO DRIVE
+A CAR OR OPERATE MACHINERY, AND MAY
+CAUSE HEALTH PROBLEMS.
+
+CEDARRIDGEDISTILLERY.COM
+
+### Front Label
+
+CEDAR
+RIDGE
+IOWA
+THE
+OUINTESSENTIAL
+AMERICAN SINGLE
+MALT
+WHISKEY
+SINGLE
+CASK SERIES
+C0
+SELECTED BY
+FINISHED IN FIRST-FILL
+AMONTILLADO
+SHERRY
+MURPHY QUINT
+MASTER BLENDER
+AGED 8 YEARS
+116
+2026
+Task =
+No SH-2023-04
+58%
+PROOF
+RELEASE
+ALC BY VOL
+750 ml
+PRODUCT
+OF SWISHER
+IOWA
+USA
