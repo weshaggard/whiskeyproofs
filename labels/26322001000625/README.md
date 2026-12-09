@@ -1,0 +1,77 @@
+# TTB COLA Label Images - TTBID 26322001000625
+
+**Brand Name:** CUTWATER
+
+**Fanciful Name:** SINGLE BARREL BOURBON
+
+**Issue Date:** 12/04/2026
+
+**Origin Code:** 01
+
+**Product Class/Type:** 141
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26322001000625)
+
+## Label Images
+
+### Back Label
+
+![Back Label](./back_label.jpg)
+
+### Front Label
+
+![Front Label](./front_label.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Proof:** 120
+**Detected Age:** 9 Years
+
+### Back Label
+
+CUTWATER
+SINGLE BARREL BOURBOn WHISKEY
+60% ALC-/VOL-
+GOVERNMENT   WARNING:  (1)ACCORDING   TO THE   SURGEON
+GENERAL, WOMEN SHOULD NOT  DRINK ALCOHOLIC BEVERAGES
+DURING 'pREGNANCY  BECAUSE  OF   THE  RISK  OF_BIRTH
+DEFECTS .   (2)CONSUMPTION   oF   ALCOHOLIC  BEVERAGES
+IMPAIRS   YOUR   ABILITY TO  DRIVE
+A
+CAR OR OPERATE
+MACHINERY,
+AND
+MAy
+CAUSE
+HEALTH
+PROBLEMS:
+@CUTWATERSPIRITS
+CA CRV
+CUTWATERSPIRITSCOH
+1
+PRODUCED & BOTTLeD BY
+GLASS
+CUTWATER SPIRITS, SAN DIEGO; CAa
+BOTTLE
+8
+EHJOY RESPOHSIBLY. 9750 DISTRIBUTIOH AVE, SAH DIECO; CA 92121
+
+### Front Label
+
+CUTWATER
+SINGLE BARREL BOURBON
+AGED
+9
+YEARS
+BARREL #083117-22
+08/31/17
+60%
+ALC./VOL:
+750
+120
+mL
+Proof
+SELECTED BY
+SELECTION DATE

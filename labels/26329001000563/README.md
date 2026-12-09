@@ -1,0 +1,81 @@
+# TTB COLA Label Images - TTBID 26329001000563
+
+**Brand Name:** THE AMERICAN WAY
+
+**Issue Date:** 12/03/2026
+
+**Origin Code:** 01
+
+**Product Class/Type:** 101
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26329001000563)
+
+## Label Images
+
+### Label 1
+
+![Label 1](./label_1.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Age:** 4 Years
+
+### Label 1
+
+MADE IN THE USA
+0
+USA_
+THE SPIRIT OF LIBERTY
+HAN D
+MADE
+CLASSIC
+1
+DISTILLED IN INDIANA
+GOVERNMENT WARNING:
+ACCORDING TO THE SURGEON
+GENERAL_
+WOMEN  SHOULD NO
+DRINK
+ALCOHOLIC
+BEVERAGES
+DURING
+PREGNANCY
+BECAUSE
+THE RISK OF BIRTH
+4 DEGEGEE
+Wfay
+CONSUMPTION OF
+BEVERAGES IMPAIRS YOUR ABILI
+TY T0 DRIVE A CAR OR OPERATE
+MACHINERY,
+AND
+VAY
+CAUSE
+1
+HEALTH PROBLEMS_
+:
+LIBERTY
+QURHOROOOPS
+E D [ T[ 0 N
+BOTTLED BY UBLENDIT
+STRAIGHT BOUPBON
+INC. SCOTTS VALLEY , CA
+100% STRAIGHT BOURBON
+2
+3
+WHISKEY AGED 4 YEARS
+OR MORE
+8
+WHISKEY
+THE
+G 0 L D E N
+A G E
+0 F
+A ME RICA
+B E € [ N $
+N O W
+50057'
+17731
+Aierican
