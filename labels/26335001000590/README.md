@@ -1,0 +1,73 @@
+# TTB COLA Label Images - TTBID 26335001000590
+
+**Brand Name:** LOW GAP
+
+**Fanciful Name:** OLD AND RARE
+
+**Issue Date:** 12/05/2026
+
+**Origin Code:** 01
+
+**Product Class/Type:** 142
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26335001000590)
+
+## Label Images
+
+### Label 1
+
+![Label 1](./label_1.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Proof:** 101.2
+
+### Label 1
+
+of 50 bottles
+
+BAP. GrAIP
+
+YHARS OLD
+
+HAND DISTILLED BY CRISPIN CAIN
+
+OLD AND RARE
+
+AN OLD FAMILY RECIPE MADE FROM MALTED RYE AND MALTED WHEAT
+
+A BLEND OF WHISKIES DISTILLED IN 2010 THROUGH 2014
+AGED IN SMALL CASKS FROM MINNESOTA
+
+DISTILLED AND BOTTLED BY
+TAMAR DISTILLERY, INC.
+REDWOOD VALLEY, CALIFORNIA
+
+50.6% alc. by vol. 750 ml
+
+GOVERNMENT WARNING: (1) ACCORDING TO THE SURGEON
+
+WOMEN SHOULD NOT DRINK ALCOHOLIC
+
+BEVERAGES DURING PREGNANCY BECAUSE OF THE RISK OF
+
+BIRTH DEFECTS.
+
+GENERAL,
+
+| 50524 |
+
+CONSUMPTION OF ALCOHOLIC
+
+(2)
+
+8
+
+00374
+
+CA CRV
+
+BEVERAGES IMPAIRS YOUR ABILITY TO DRIVE A CAR OR
+OPERATE MACHINERY, AND MAY CAUSE HEALTH PROBLEMS.
