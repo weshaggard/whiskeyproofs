@@ -280,6 +280,24 @@ Valid URLs: 400
 Invalid URLs: 0
 ```
 
+### check_agent_csv_changes.py
+
+Trusted publication gate for the agentic workflows (`find-new-releases.md`,
+`fix-broken-urls.md`). It checks every local branch with commits beyond `--base`
+and exits 1 if any branch changes files other than `_data/whiskeyindex.csv`,
+fails `validate_whiskey_data.py`, adds a definitively broken URL, or (release
+mode) adds TTB IDs that `validate_ttb_urls.py --ids` confirms invalid. A TTB
+registry outage (exit 3) is reported as a warning. `--mode url-repair` also
+requires that only the `url` column changes, and only for URLs listed in
+`--broken-urls`. Results are appended to the job summary.
+
+**Usage:**
+```bash
+python3 .github/scripts/check_agent_csv_changes.py --base <sha>
+python3 .github/scripts/check_agent_csv_changes.py --base <sha> --mode url-repair --broken-urls broken-urls.txt
+python3 -m unittest discover -s .github/scripts -p 'test_check_agent_csv_changes.py'
+```
+
 ### query_ttb.py
 
 Queries the TTB (Tobacco and Trade Bureau) COLA Public Registry to find TTB approval IDs for whiskey entries that don't have them. This script uses HTTP POST requests to search the TTB website.

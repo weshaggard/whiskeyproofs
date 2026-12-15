@@ -65,6 +65,84 @@ python3 -m unittest discover -s .github/scripts -p 'test_check_discovery_sources
 python3 .github/scripts/check_discovery_sources.py --report /tmp/source-health.md
 ```
 
+## Agentic Workflows (gh-aw)
+
+Release discovery and URL repair are
+[GitHub Agentic Workflows](https://github.github.com/gh-aw/). Edit the Markdown
+source (`.github/workflows/*.md`), then regenerate and commit the compiled
+`.lock.yml` with the [gh-aw CLI](https://github.github.com/gh-aw/setup/cli/):
+
+```bash
+gh extension install github/gh-aw
+gh aw compile          # rewrites .github/workflows/*.lock.yml
+```
+
+Never edit `.lock.yml` files by hand. `gh aw compile` flags new secrets for
+review; pass `--approve` once you have checked them.
+
+| Workflow | Schedule | Agent prompt | Output |
+|---|---|---|---|
+| `find-new-releases.md` | Daily 09:00 UTC + manual | `.github/prompts/find-new-releases.prompt.md` | PR labelled `release-updates` |
+| `fix-broken-urls.md` | Mondays 10:00 UTC + manual | `.github/prompts/fix-broken-urls.prompt.md` | PR labelled `url-repair` |
+
+### Write boundaries
+
+- The agent job has read-only permissions and runs behind the gh-aw firewall.
+  It commits locally; it cannot push or call write APIs.
+- After the agent, a trusted post-step runs
+  `.github/scripts/check_agent_csv_changes.py` **from the pre-agent commit**
+  (not the agent-writable tree). It checks every local branch with new commits:
+  only `_data/whiskeyindex.csv` changed, `validate_whiskey_data.py` passes, newly
+  added URLs are reachable, and (release discovery) newly added TTB IDs pass
+  `validate_ttb_urls.py --ids`. TTB exit code 3 (registry unavailable) is a
+  warning, never a failure. URL repair may change only the `url` column, and
+  only for URLs the pre-agent scan reported as broken.
+- `safe-outputs.require-agent-success: true` means a failed gate publishes
+  nothing. The separate `safe_outputs` job additionally enforces
+  `allowed-files: [_data/whiskeyindex.csv]` before creating the PR.
+- PRs are created with the `automation` GitHub App, so `pull_request` checks
+  (`validate-and-build`) run, and auto-merge (squash) is enabled. The required
+  approving review still applies.
+
+### Branch and PR recovery
+
+Each workflow publishes to one fixed bot branch (`automated/find-new-releases`,
+`automated/fix-broken-urls`), enforced with `allowed-branches`. Every run starts
+from current `main`, and `preserve-branch-name` + `recreate-ref` replace the
+remote branch, which supersedes the previous run's open PR. Bot branches are
+therefore always refreshed against `main`, and a run whose PR creation or
+auto-merge setup failed is repaired by the next run instead of leaving a
+stranded branch. Before release discovery starts, a pre-agent step applies the
+diff of the open `release-updates` PR (opened by the `whiskey-automation` App)
+to the working tree, so pending entries carry into the replacement PR. If that
+diff no longer applies, the agent re-applies the entries by hand and refreshes
+the PR even without new findings. There is no fallback issue
+(`fallback-as-issue: false`) because the App has no Issues permission; failures
+are visible in the run and the next run retries. Each workflow has its own
+concurrency group with queued (not cancelled) runs.
+
+URL repair is a separate weekly workflow rather than a second agent in the
+daily discovery run: it needs a full live scan of ~1,500 URLs, which should not
+delay or fail discovery, and its deterministic scan job skips the agent entirely
+when nothing is broken.
+
+### Network allowlist
+
+Both agents share `.github/workflows/shared/whiskey-research-network.md`:
+discovery sources, `ttbonline.gov`, press wires, and official distillery sites
+cited in the index. Requests to other domains are blocked; the agent reports
+blocked candidates in its PR body or `noop` message, and blocked requests appear
+in the run's firewall logs (`gh aw logs find-new-releases` or
+`gh aw audit <run-url>`). To allow a site, add its domain to that file, run
+`gh aw compile`, and commit the shared file and both lock files. The
+deterministic URL scan and the publication gate run outside the firewall.
+
+Gate tests (from the repository root):
+
+```bash
+python3 -m unittest discover -s .github/scripts -p 'test_check_agent_csv_changes.py'
+```
+
 ## Automated PR Setup
 
 To enable automatic workflow triggering for PRs created by automated workflows (TTB label finder) and GitHub Copilot, **see the detailed setup guide:**

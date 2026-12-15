@@ -8,7 +8,7 @@ Find valid replacement URLs for broken links in `_data/whiskeyindex.csv`. Only r
 
 ### 1. Identify broken URLs
 
-Run the URL validation script to find all entries with broken URLs:
+The scheduled workflow scans every URL first and lists the definitively broken ones (404/410/DNS failures) in `/tmp/gh-aw/agent/url-scan/broken-urls.txt`. When running locally instead, find them with:
 
 ```bash
 python3 .github/scripts/validate_urls.py
@@ -37,13 +37,13 @@ For each broken entry:
 
 ### 4. Verify
 
-Run the URL validation script again to confirm all remaining URLs are valid:
+Check each replacement URL you added (HTTP 200, or a bot-protection 403) and run:
 
 ```bash
-python3 .github/scripts/validate_urls.py
+python3 .github/scripts/validate_whiskey_data.py
 ```
 
-All URLs must pass. If any still fail, repeat step 2–3 for those entries or clear them.
+The workflow re-checks that every changed URL was reported broken and that new URLs are reachable before publishing. If a replacement fails, repeat steps 2–3 for that entry or clear it.
 
 ## Data quality rules
 

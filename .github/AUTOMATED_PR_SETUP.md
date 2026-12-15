@@ -28,6 +28,27 @@ The GitHub App approach with environment secrets provides excellent security and
 Your secrets are configured in: **Settings → Environments → automation**
 - `APP_ID`
 - `APP_PRIVATE_KEY`
+- `COPILOT_GITHUB_TOKEN` — fine-grained PAT with the **Copilot Requests** account
+  permission, used for Copilot inference by the agentic workflows (gh-aw rejects
+  OAuth `gho_` tokens)
+
+## Agentic Workflows (gh-aw)
+
+`find-new-releases.md` and `fix-broken-urls.md` use the same App through
+`safe-outputs.create-pull-request.github-app`. The agent job never receives an
+App token; only the separate `safe_outputs` job mints one (contents and pull
+requests write) to replace the bot branch, open the PR, and enable auto-merge.
+Requirements:
+
+- The `automation` environment holds the three secrets above. Both workflows set
+  `environment: { name: automation, deployment: false }`, so no deployment
+  records are created.
+- **Settings → General → Allow auto-merge** stays enabled.
+- The App keeps **Contents** and **Pull requests** read/write permissions.
+  Do not enable gh-aw options that need **Issues** (`close-older-pull-requests`,
+  fallback issues) unless that permission is added to the App first.
+- After editing a workflow `.md` file, run `gh aw compile` and commit the
+  regenerated `.lock.yml` (see [Workflow Triggers](./WORKFLOW_TRIGGERS.md#agentic-workflows-gh-aw)).
 
 **Setup Time:** ~15 minutes one-time  
 **Maintenance Required:** None
