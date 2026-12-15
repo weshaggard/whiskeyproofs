@@ -436,7 +436,9 @@ restores only the tracked images needed for those IDs from the sparse
 checkout. Legacy folders without `label_state.json` are never treated as
 complete: each run re-checks up to 25 of them (newest TTB IDs first, set with
 `--legacy-batch`) against the registry's full attachment inventory, reuses
-images they already have, downloads any missing attachments, and reruns OCR.
+images they already have, and downloads any missing attachments. Existing
+extracted text is kept as-is; OCR runs only when a folder has no extracted text
+or new images were downloaded for it.
 
 The job summary and diagnostics artifact distinguish a confirmed empty search
 from a failed or incomplete run. A failed page, missing image, or OCR error

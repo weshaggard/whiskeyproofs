@@ -40,7 +40,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from label_state import download_complete, load_state, save_state, valid_image
+from label_state import OCR_HEADER, download_complete, load_state, save_state, valid_image
 
 # Base URLs
 TTB_BASE_URL = "https://ttbonline.gov/colasonline"
@@ -186,6 +186,7 @@ def download_ttb_labels(ttbid, labels_dir, skip_existing=True):
         print(f"{ttbid}: {error}; rebuilding label state")
         state = {"version": 1, "download": {}, "ocr": {"status": "pending"}}
     previous = state["download"]
+    previous_ocr = state["ocr"].get("status")
     if (skip_existing and previous and download_complete(state)
             and (ttbid_dir / "README.md").is_file()
             and all(valid_image(ttbid_dir, name) for name in previous["expected_images"])):
@@ -221,6 +222,7 @@ def download_ttb_labels(ttbid, labels_dir, skip_existing=True):
 
     expected = list(attachments)
     downloaded = []
+    fetched = []
     state["download"] = {
         "status": "pending",
         "expected_images": expected,
@@ -243,6 +245,7 @@ def download_ttb_labels(ttbid, labels_dir, skip_existing=True):
         print(f"  Downloading {name}...")
         if download_file(f"{ATTACHMENT_URL}?{params}", ttbid_dir / name):
             downloaded.append(name)
+            fetched.append(name)
         else:
             print(f"  Failed to download {name}")
         save_state(ttbid_dir, state)
@@ -250,8 +253,13 @@ def download_ttb_labels(ttbid, labels_dir, skip_existing=True):
 
     complete = len(downloaded) == len(expected)
     state["download"]["status"] = "complete" if complete else "failed"
-    if downloaded:
+    readme = ttbid_dir / "README.md"
+    if downloaded and (fetched or not readme.is_file()):
         write_readme(ttbid_dir, ttbid, metadata, downloaded)
+    elif (complete and (legacy or previous_ocr == "complete")
+          and OCR_HEADER in readme.read_text(encoding="utf-8", errors="replace")):
+        # Nothing new was downloaded, so keep the existing README and extracted text.
+        state["ocr"] = {"status": "complete"}
     save_state(ttbid_dir, state)
     return "success" if complete else "failed"
 

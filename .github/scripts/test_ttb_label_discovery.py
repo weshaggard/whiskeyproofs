@@ -162,6 +162,29 @@ class ProcessingTests(unittest.TestCase):
         self.assertEqual(state["download"]["expected_images"], ["front_label.jpg", "label_2.jpg"])
         self.assertEqual(discovery.pending_ids(self.labels, legacy_limit=5), ["0013"])
 
+    def test_legacy_backfill_keeps_existing_ocr_when_no_images_are_downloaded(self):
+        readme = "![Front](./front_label.jpg)\n\n## Extracted Label Text\n\nOld text\n"
+        for ttbid in ("0012", "0013"):
+            directory = self.labels / ttbid
+            directory.mkdir(parents=True)
+            (directory / "README.md").write_text(
+                readme if ttbid == "0012" else "![Front](./front_label.jpg)\n", encoding="utf-8")
+            (directory / "front_label.jpg").write_bytes(self.image_http_response().getvalue())
+
+        detail = b'<a href="publicViewAttachment.do?filename=FRONT%20A&amp;filetype=l">Front</a>'
+        with patch.object(downloader.urllib.request, "urlopen",
+                          side_effect=lambda *args, **kwargs: io.BytesIO(detail)) as http, \
+                patch.object(ocr, "extract_text_from_image", return_value="New text") as read:
+            records = dict(processor.process_ids(["0012", "0013"], self.labels))
+        self.assertEqual(http.call_count, 2)
+        self.assertEqual(records["0012"], {"download": "success", "ocr": "skipped"})
+        self.assertEqual(records["0013"], {"download": "success", "ocr": "success"})
+        self.assertEqual(read.call_count, 1)
+        self.assertEqual((self.directory / "README.md").read_text(encoding="utf-8"), readme)
+        self.assertEqual(load_state(self.directory)["ocr"], {"status": "complete"})
+        self.assertIn("New text", (self.labels / "0013" / "README.md").read_text(encoding="utf-8"))
+        self.assertEqual(discovery.pending_ids(self.labels, legacy_limit=5), [])
+
     def test_failed_search_still_exports_and_processes_persisted_backlog(self):
         self.labels.mkdir()
         unavailable = HTTPError("https://ttbonline.gov", 503, "Unavailable", {}, None)
