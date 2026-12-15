@@ -211,7 +211,8 @@ jobs:
               dates = search["date_range"]
               print(f"- Coverage: {dates['from']} to {dates['to']}")
               print(f"- Registry results: {search['total_registry_results']} ({search['pages']} pages)")
-              print(f"- Labels to process: {search['count']} ({search['backlog_count']} from backlog)")
+              print(f"- Labels to process: {search['count']} ({search['backlog_count']} from backlog; "
+                    f"{search.get('legacy_unverified_count', 0)} unverified legacy folders remain)")
           for stage in ("download", "ocr"):
               counts = processing.get("counts", {}).get(stage)
               result = ", ".join(f"{n} {name}" for name, n in counts.items()) if counts else "not run"

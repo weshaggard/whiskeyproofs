@@ -84,7 +84,8 @@ reviews still determine whether the PR can merge.
 Check the job summary and the `ttb-label-discovery-*` artifact for registry
 coverage, download and OCR counts, and failed or deferred TTB IDs. Incomplete
 runs fail without advancing scheduled coverage; their saved IDs are retried
-outside the current search window too.
+outside the current search window too. Legacy label folders without
+`label_state.json` are re-verified against the registry, 25 per run.
 
 ## Automated PR Setup
 

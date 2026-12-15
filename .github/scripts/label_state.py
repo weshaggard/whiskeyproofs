@@ -36,19 +36,22 @@ def load_state(directory):
             raise ValueError(f"Invalid attachments in {path}")
         return state
 
+    # Legacy folders predate state tracking. Their README only lists images that
+    # were saved, not the registry's full attachment inventory, so they stay
+    # unverified until the downloader re-checks the registry.
     readme = directory / "README.md"
     content = readme.read_text(encoding="utf-8", errors="replace") if readme.exists() else ""
-    expected = list(dict.fromkeys(re.findall(
+    known = list(dict.fromkeys(re.findall(
         r"!\[[^\]]*\]\((?:\./)?([\w.-]+\.(?:jpg|jpeg|png))\)", content, re.IGNORECASE
     )))
     return {
         "version": 1,
         "download": {
-            "status": "complete" if expected else "pending",
-            "expected_images": expected,
-            "downloaded_images": expected,
+            "status": "pending",
+            "expected_images": known,
+            "downloaded_images": known,
         },
-        "ocr": {"status": "complete" if expected and OCR_HEADER in content else "pending"},
+        "ocr": {"status": "pending"},
     }
 
 
@@ -81,6 +84,17 @@ def needs_processing(directory):
         return True
 
 
-def pending_ids(labels_dir):
-    return sorted(path.parent.name for path in labels_dir.glob(f"*/{STATE_FILE}")
-                  if re.fullmatch(r"[0-9]+", path.parent.name) and needs_processing(path.parent))
+def legacy_ids(labels_dir):
+    """Numeric label folders without persisted state, newest TTB IDs first."""
+    if not labels_dir.is_dir():
+        return []
+    return sorted((path.name for path in labels_dir.iterdir()
+                   if path.is_dir() and re.fullmatch(r"[0-9]+", path.name)
+                   and not (path / STATE_FILE).exists()), reverse=True)
+
+
+def pending_ids(labels_dir, legacy_limit=0):
+    """Tracked IDs needing work, plus up to legacy_limit unverified legacy IDs."""
+    tracked = sorted(path.parent.name for path in labels_dir.glob(f"*/{STATE_FILE}")
+                     if re.fullmatch(r"[0-9]+", path.parent.name) and needs_processing(path.parent))
+    return tracked + legacy_ids(labels_dir)[:max(legacy_limit, 0)]

@@ -15,7 +15,7 @@ import requests
 import urllib3
 from bs4 import BeautifulSoup
 
-from label_state import needs_processing, pending_ids
+from label_state import legacy_ids, needs_processing, pending_ids
 
 
 @dataclass
@@ -163,6 +163,8 @@ def main():
     parser.add_argument("--class-from", default="100")
     parser.add_argument("--class-to", default="150")
     parser.add_argument("--labels-dir", type=Path, default=Path("labels"))
+    parser.add_argument("--legacy-batch", type=int, default=25,
+                        help="Unverified legacy label folders to re-check per run (default: 25)")
     parser.add_argument("--output", type=Path, help="Write JSON results, including any partial results")
     parser.add_argument("--verbose", "-v", action="store_true")
     args = parser.parse_args()
@@ -178,13 +180,14 @@ def main():
 
     finder = TTBLabelFinder(args.verbose)
     search = search_windows(finder, start, end, args.origin, args.class_from, args.class_to)
-    backlog = pending_ids(args.labels_dir)
+    backlog = pending_ids(args.labels_dir, args.legacy_batch)
+    legacy_remaining = len(legacy_ids(args.labels_dir))
     candidates = [ttbid for ttbid in search.ids if needs_processing(args.labels_dir / ttbid)]
     candidates = list(dict.fromkeys(backlog + candidates))
 
     print(f"TTB search {search.status}: {start} to {end}, {search.pages} page(s), "
           f"{len(search.ids)} registry result(s), {len(candidates)} label(s) to process "
-          f"({len(backlog)} from backlog)")
+          f"({len(backlog)} from backlog; {legacy_remaining} unverified legacy folder(s) remain)")
     if search.error:
         print(f"TTB search incomplete: {search.error}", file=sys.stderr)
     for ttbid in candidates:
@@ -200,6 +203,7 @@ def main():
             "new_ttb_ids": candidates,
             "count": len(candidates),
             "backlog_count": len(backlog),
+            "legacy_unverified_count": legacy_remaining,
             "total_registry_results": len(search.ids),
         }
         args.output.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

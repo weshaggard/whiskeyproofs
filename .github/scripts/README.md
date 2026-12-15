@@ -48,6 +48,7 @@ python3 .github/scripts/find_new_ttb_labels.py --help
 - `--class-from N`: Start of product class/type range (default: 100)
 - `--class-to N`: End of product class/type range (default: 150)
 - `--labels-dir PATH`: Path to labels directory (default: labels)
+- `--legacy-batch N`: Unverified legacy label folders (no `label_state.json`) to re-check per run (default: 25)
 - `--output FILE`: Output file to save results (JSON format)
 - `--verbose`, `-v`: Enable verbose output
 
@@ -432,9 +433,10 @@ The repository includes an automated workflow (`.github/workflows/find-new-ttb-l
 
 The workflow retries tracked labels even outside the current search window and
 restores only the tracked images needed for those IDs from the sparse
-checkout. Legacy READMEs supply an image inventory and OCR marker until
-explicit state is written; they cannot prove what the old downloader never
-recorded.
+checkout. Legacy folders without `label_state.json` are never treated as
+complete: each run re-checks up to 25 of them (newest TTB IDs first, set with
+`--legacy-batch`) against the registry's full attachment inventory, reuses
+images they already have, downloads any missing attachments, and reruns OCR.
 
 The job summary and diagnostics artifact distinguish a confirmed empty search
 from a failed or incomplete run. A failed page, missing image, or OCR error

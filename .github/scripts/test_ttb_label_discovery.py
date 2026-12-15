@@ -138,6 +138,30 @@ class ProcessingTests(unittest.TestCase):
         self.assertFalse(discovery.needs_processing(self.directory))
         self.assertEqual(discovery.pending_ids(self.labels), [])
 
+    def test_legacy_partial_with_ocr_is_requeued_and_verified_against_registry(self):
+        self.directory.mkdir(parents=True)
+        (self.directory / "README.md").write_text(
+            "![Front](./front_label.jpg)\n\n## Extracted Label Text\n\nOld text\n", encoding="utf-8")
+        (self.directory / "front_label.jpg").write_bytes(self.image_http_response().getvalue())
+        (self.labels / "0013").mkdir()
+        self.assertTrue(discovery.needs_processing(self.directory))
+        self.assertEqual(discovery.pending_ids(self.labels), [])
+        self.assertEqual(discovery.pending_ids(self.labels, legacy_limit=1), ["0013"])
+        self.assertEqual(discovery.pending_ids(self.labels, legacy_limit=5), ["0013", "0012"])
+
+        detail = (b'<a href="publicViewAttachment.do?filename=FRONT%20A&amp;filetype=l">Front</a>'
+                  b'<a href="publicViewAttachment.do?filename=FRONT%20B&amp;filetype=l">Other front</a>')
+        with patch.object(downloader.urllib.request, "urlopen", side_effect=[
+            io.BytesIO(detail), self.image_http_response(),
+        ]) as http, patch.object(ocr, "extract_text_from_image", return_value=""):
+            self.assertEqual(dict(processor.process_ids(["0012"], self.labels))["0012"],
+                             {"download": "success", "ocr": "success"})
+        self.assertEqual(http.call_count, 2)
+        self.assertIn("filename=FRONT+B", http.call_args.args[0].full_url)
+        state = load_state(self.directory)
+        self.assertEqual(state["download"]["expected_images"], ["front_label.jpg", "label_2.jpg"])
+        self.assertEqual(discovery.pending_ids(self.labels, legacy_limit=5), ["0013"])
+
     def test_failed_search_still_exports_and_processes_persisted_backlog(self):
         self.labels.mkdir()
         unavailable = HTTPError("https://ttbonline.gov", 503, "Unavailable", {}, None)

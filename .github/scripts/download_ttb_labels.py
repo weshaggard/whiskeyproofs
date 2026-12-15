@@ -230,8 +230,12 @@ def download_ttb_labels(ttbid, labels_dir, skip_existing=True):
     state["ocr"] = {"status": "pending"}
     save_state(ttbid_dir, state)
     reusable = previous.get("attachments", {}) if skip_existing else {}
+    # Legacy folders have no attachment mapping; output names are derived from
+    # the registry inventory, so reuse a present legacy image with the same name.
+    legacy = skip_existing and "attachments" not in previous
     for name, filename in attachments.items():
-        if (reusable.get(name) == filename and name in previous["downloaded_images"]
+        if ((reusable.get(name) == filename or legacy)
+                and name in previous.get("downloaded_images", [])
                 and valid_image(ttbid_dir, name)):
             downloaded.append(name)
             continue
