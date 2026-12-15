@@ -19,13 +19,16 @@ Usage:
 Options:
     --ttbid TTBID     Download labels for a specific TTB ID only
     --limit N         Only process the first N TTB IDs (for testing)
-    --skip-existing   Skip TTB IDs that already have a folder with images (default)
+    --skip-existing   Reuse verified downloads (default)
     --no-skip-existing Re-download all TTB IDs even if they exist
     --help           Show this help message
 """
 
 import csv
-import os
+import html as html_module
+import http.client
+import io
+import re
 import sys
 import time
 import urllib.parse
@@ -34,6 +37,10 @@ import http.cookiejar
 import ssl
 import argparse
 from pathlib import Path
+
+from PIL import Image
+
+from label_state import download_complete, load_state, save_state, valid_image
 
 # Base URLs
 TTB_BASE_URL = "https://ttbonline.gov/colasonline"
@@ -73,19 +80,16 @@ def download_file(url, output_path):
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
             data = response.read()
-            
-            # Check if we got HTML instead of an image
-            if data.startswith(b'<html') or data.startswith(b'<!DOCTYPE'):
-                return False
-            
-            # Check if file is too small (likely an error)
-            if len(data) < 1000:
-                return False
-            
-            with open(output_path, 'wb') as f:
-                f.write(data)
+            with Image.open(io.BytesIO(data)) as image:
+                image.load()
+            staging = output_path.with_suffix(".jpg.part")
+            try:
+                staging.write_bytes(data)
+                staging.replace(output_path)
+            finally:
+                staging.unlink(missing_ok=True)
             return True
-    except Exception as e:
+    except (OSError, http.client.HTTPException, Image.DecompressionBombError) as e:
         print(f"  Error downloading: {e}")
         return False
 
@@ -120,17 +124,12 @@ def extract_label_images_and_metadata(ttbid):
             
             # Simple pattern matching for label images
             # Match both &amp; (HTML entity) and & (raw)
-            import re
             pattern = r'publicViewAttachment\.do\?filename=([^"&]+)&(?:amp;)?filetype=l'
             matches = re.findall(pattern, html)
             
-            for filename in matches:
+            for filename in dict.fromkeys(map(urllib.parse.unquote, matches)):
                 # Decode HTML entities and URL encoding
-                decoded = urllib.parse.unquote(filename)
-                images.append({
-                    'filename': decoded,
-                    'url_param': filename  # Keep original for URL
-                })
+                images.append(filename)
             
             # Extract metadata from the page
             metadata = {}
@@ -139,14 +138,12 @@ def extract_label_images_and_metadata(ttbid):
             brand_pattern = r'6\.\s*BRAND NAME.*?<div class="data">([^<]+)</div>'
             brand_match = re.search(brand_pattern, html, re.DOTALL | re.IGNORECASE)
             if brand_match:
-                import html as html_module
                 metadata['brand_name'] = html_module.unescape(brand_match.group(1).strip())
             
             # Extract Fanciful Name (field 7)
             fanciful_pattern = r'7\.\s*FANCIFUL NAME.*?<div class="data">([^<]+)</div>'
             fanciful_match = re.search(fanciful_pattern, html, re.DOTALL | re.IGNORECASE)
             if fanciful_match:
-                import html as html_module
                 metadata['fanciful_name'] = html_module.unescape(fanciful_match.group(1).strip())
             
             # Extract Issue Date (various possible patterns)
@@ -158,7 +155,6 @@ def extract_label_images_and_metadata(ttbid):
             for pattern in issue_date_patterns:
                 date_match = re.search(pattern, html, re.DOTALL | re.IGNORECASE)
                 if date_match:
-                    import html as html_module
                     metadata['issue_date'] = html_module.unescape(date_match.group(1).strip())
                     break
             
@@ -175,95 +171,91 @@ def extract_label_images_and_metadata(ttbid):
                     metadata['product_class_type'] = data_clean
             
             return images, metadata
-    except Exception as e:
+    except (OSError, http.client.HTTPException) as e:
         print(f"  Error fetching TTB page for {ttbid}: {e}")
         return [], {}
 
 def download_ttb_labels(ttbid, labels_dir, skip_existing=True):
-    """Download label images for a given TTB ID."""
+    """Download every registry attachment, retaining successful partial work."""
+    if not re.fullmatch(r"[0-9]+", ttbid):
+        raise ValueError(f"Invalid TTB ID: {ttbid!r}")
     ttbid_dir = labels_dir / ttbid
-    
-    # Skip if directory already exists and has images
-    if skip_existing and ttbid_dir.exists():
-        existing_images = list(ttbid_dir.glob('*.jpg')) + list(ttbid_dir.glob('*.png'))
-        if len(existing_images) >= 1:  # At least one label
-            print(f"Skipping {ttbid} - already has {len(existing_images)} images")
-            return 'skipped'
-    
+    try:
+        state = load_state(ttbid_dir)
+    except ValueError as error:
+        print(f"{ttbid}: {error}; rebuilding label state")
+        state = {"version": 1, "download": {}, "ocr": {"status": "pending"}}
+    previous = state["download"]
+    if (skip_existing and previous and download_complete(state)
+            and (ttbid_dir / "README.md").is_file()
+            and all(valid_image(ttbid_dir, name) for name in previous["expected_images"])):
+        print(f"Skipping download for {ttbid} - already complete")
+        return "skipped"
+
     print(f"Processing {ttbid}...")
-    
-    # Create directory
     ttbid_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Extract label image filenames and metadata (this also establishes session)
-    result = extract_label_images_and_metadata(ttbid)
-    
-    # Check if we got a captcha response
-    if result[0] == 'CAPTCHA_DETECTED':
-        # Clean up directory and signal to stop processing
-        try:
-            ttbid_dir.rmdir()
-        except:
-            pass
-        return 'captcha'
-    
-    images, metadata = result
-    
-    if not images:
+    images, metadata = extract_label_images_and_metadata(ttbid)
+    if not images or images == "CAPTCHA_DETECTED":
+        state["download"] = {
+            "expected_images": [], "downloaded_images": [], **previous, "status": "failed",
+        }
+        state["ocr"] = {"status": "pending"}
+        save_state(ttbid_dir, state)
+        if images == "CAPTCHA_DETECTED":
+            return "captcha"
         print(f"  No label images found for {ttbid}")
-        # Clean up empty directory
-        try:
-            ttbid_dir.rmdir()
-        except:
-            pass
-        return 'failed'
-    
-    print(f"  Found {len(images)} label images")
-    
-    # Download each image
-    success_count = 0
-    downloaded_images = []
-    for idx, img_info in enumerate(images):
-        filename = img_info['filename']
-        url_param = img_info['url_param']
-        
-        # Determine output filename based on content
-        if 'FL' in filename.upper() or 'FRONT' in filename.upper() or 'FRT' in filename.upper():
+        return "failed"
+
+    attachments = {}
+    for idx, filename in enumerate(images, 1):
+        upper = filename.upper()
+        if 'FL' in upper or 'FRONT' in upper or 'FRT' in upper:
             output_name = 'front_label.jpg'
-        elif 'BL' in filename.upper() or 'BACK' in filename.upper():
+        elif 'BL' in upper or 'BACK' in upper:
             output_name = 'back_label.jpg'
         else:
-            # Generic naming for other labels
-            output_name = f'label_{idx+1}.jpg'
-        
-        output_path = ttbid_dir / output_name
-        
-        # Build download URL - properly encode the filename parameter
-        encoded_filename = urllib.parse.quote(filename)
-        download_url = f"{ATTACHMENT_URL}?filename={encoded_filename}&filetype=l"
-        
-        print(f"  Downloading {output_name}...")
-        if download_file(download_url, output_path):
-            success_count += 1
-            downloaded_images.append(output_name)
-            print(f"    ✓ Saved to {output_name}")
+            output_name = f'label_{idx}.jpg'
+        if output_name in attachments:
+            output_name = f'label_{idx}.jpg'
+        attachments[output_name] = filename
+
+    expected = list(attachments)
+    downloaded = []
+    state["download"] = {
+        "status": "pending",
+        "expected_images": expected,
+        "downloaded_images": downloaded,
+        "attachments": attachments,
+    }
+    state["ocr"] = {"status": "pending"}
+    save_state(ttbid_dir, state)
+    reusable = previous.get("attachments", {}) if skip_existing else {}
+    for name, filename in attachments.items():
+        if (reusable.get(name) == filename and name in previous["downloaded_images"]
+                and valid_image(ttbid_dir, name)):
+            downloaded.append(name)
+            continue
+        params = urllib.parse.urlencode({"filename": filename, "filetype": "l"})
+        print(f"  Downloading {name}...")
+        if download_file(f"{ATTACHMENT_URL}?{params}", ttbid_dir / name):
+            downloaded.append(name)
         else:
-            print(f"    ✗ Failed to download {output_name}")
-        
-        # Small delay to be nice to the server
+            print(f"  Failed to download {name}")
+        save_state(ttbid_dir, state)
         time.sleep(0.5)
-    
-    if success_count == 0:
-        # Clean up if no images were downloaded
-        try:
-            ttbid_dir.rmdir()
-        except:
-            pass
-        return 'failed'
-    
-    # Create README with embedded images and metadata
+
+    complete = len(downloaded) == len(expected)
+    state["download"]["status"] = "complete" if complete else "failed"
+    if downloaded:
+        write_readme(ttbid_dir, ttbid, metadata, downloaded)
+    save_state(ttbid_dir, state)
+    return "success" if complete else "failed"
+
+
+def write_readme(ttbid_dir, ttbid, metadata, downloaded):
+    """Describe only the attachments successfully downloaded for this label."""
     readme_path = ttbid_dir / 'README.md'
-    with open(readme_path, 'w') as f:
+    with open(readme_path, 'w', encoding="utf-8") as f:
         f.write(f"# TTB COLA Label Images - TTBID {ttbid}\n\n")
         
         # Add metadata if available
@@ -283,30 +275,11 @@ def download_ttb_labels(ttbid, labels_dir, skip_existing=True):
         f.write(f"## Label Images\n\n")
         
         # Embed images with markdown syntax
-        for img_file in sorted(ttbid_dir.glob('*.jpg')):
-            img_name = img_file.name
+        for img_name in sorted(downloaded):
             # Create a nice display name
             display_name = img_name.replace('_', ' ').replace('.jpg', '').title()
             f.write(f"### {display_name}\n\n")
             f.write(f"![{display_name}](./{img_name})\n\n")
-    
-    # Extract text from label images via OCR and append to README
-    try:
-        import importlib.util
-        extract_script = Path(__file__).parent / 'extract_label_text.py'
-        if extract_script.exists():
-            spec = importlib.util.spec_from_file_location('extract_label_text', extract_script)
-            extract_module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(extract_module)
-            result = extract_module.process_label_directory(ttbid_dir)
-            if result == 'success':
-                print(f"  ✓ OCR text extracted and added to README")
-            elif result == 'failed':
-                print(f"  ⚠️  OCR text extraction failed (tesseract may not be installed)")
-    except Exception as e:
-        print(f"  ⚠️  OCR text extraction skipped: {e}")
-    
-    return 'success'
 
 def main():
     # Parse command line arguments
@@ -316,7 +289,7 @@ def main():
     parser.add_argument('--ttbid', type=str, help='Download labels for a specific TTB ID only')
     parser.add_argument('--limit', type=int, help='Only process first N TTB IDs (for testing)')
     parser.add_argument('--skip-existing', action='store_true', default=True,
-                        help='Skip TTB IDs that already have images (default: True)')
+                        help='Reuse verified downloads (default: True)')
     parser.add_argument('--no-skip-existing', action='store_false', dest='skip_existing',
                         help='Re-download all TTB IDs even if they exist')
     args = parser.parse_args()
@@ -331,6 +304,8 @@ def main():
     
     # Handle single TTB ID mode
     if args.ttbid:
+        if not re.fullmatch(r"[0-9]+", args.ttbid):
+            parser.error("--ttbid must contain only ASCII digits")
         ttbids = [args.ttbid]
         print(f"Processing single TTB ID: {args.ttbid}\n")
     else:

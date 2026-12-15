@@ -1,33 +1,49 @@
-# Daily workflow to find new TTB COLA labels and create PRs for downloading them
 name: Find New TTB Labels
+run-name: Find New TTB Labels (tracked coverage)
 
 on:
-  # Run daily at 3 PM UTC (7 AM PST / 8 AM PDT)
   schedule:
     - cron: '0 15 * * *'
-  
-  # Allow manual trigger
   workflow_dispatch:
     inputs:
       date_from:
-        description: 'Start date (YYYY-MM-DD) - defaults to 7 days ago'
+        description: 'Start date (YYYY-MM-DD) - defaults to 7 days before the end'
         required: false
         type: string
       date_to:
-        description: 'End date (YYYY-MM-DD) - defaults to today'
+        description: 'End date (YYYY-MM-DD) - defaults to today (UTC)'
         required: false
         type: string
 
+concurrency:
+  group: automated-new-ttb-labels
+  cancel-in-progress: false
+
 permissions:
-  contents: write
-  pull-requests: write
+  actions: read
+  contents: read
+
+env:
+  BOT_BRANCH: automated/new-ttb-labels
+  BASE_BRANCH: main
 
 jobs:
   find-new-labels:
     runs-on: ubuntu-latest
     environment: automation
-    
+
+    defaults:
+      run:
+        shell: bash
+
     steps:
+      - name: Initialize diagnostics
+        run: |
+          report_dir="$RUNNER_TEMP/ttb-discovery"
+          mkdir -p "$report_dir"
+          printf 'TTB_REPORT_DIR=%s\n' "$report_dir" >> "$GITHUB_ENV"
+          printf 'Run %s (attempt %s)\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$report_dir/run.txt"
+
       - name: Generate GitHub App token
         id: generate_token
         uses: actions/create-github-app-token@v3
@@ -36,11 +52,12 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           repositories: ${{ github.event.repository.name }}
 
-      - name: Checkout repository
+      - name: Checkout main
         uses: actions/checkout@v6
         with:
+          ref: main
           fetch-depth: 1
-          # Preserve known label directories/metadata for discovery, but omit archived images.
+          # Keep the label inventories without checking out every archived image.
           sparse-checkout: |
             /*
             !/labels/
@@ -48,218 +65,171 @@ jobs:
             /labels/**/*.json
           sparse-checkout-cone-mode: false
           token: ${{ steps.generate_token.outputs.token }}
-      
-      - name: Switch to PR branch if it already exists
+
+      - name: Prepare bot branch
+        id: prepare
         run: |
-          if git fetch --depth=1 --filter=blob:none --no-tags origin automated/new-ttb-labels 2>/dev/null; then
-            git checkout -B automated/new-ttb-labels FETCH_HEAD
-            echo "Checked out existing PR branch — new changes will be additive"
+          git config user.name "whiskey-automation[bot]"
+          git config user.email "262019200+whiskey-automation[bot]@users.noreply.github.com"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          if git ls-remote --exit-code --heads origin "refs/heads/$BOT_BRANCH"; then
+            set --
+            shallow=$(git rev-parse --is-shallow-repository)
+            if [ "$shallow" = true ]; then
+              set -- --unshallow
+            fi
+            git fetch "$@" --filter=blob:none --no-tags origin \
+              "+refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH" \
+              "+refs/heads/$BOT_BRANCH:refs/remotes/origin/$BOT_BRANCH"
+            git switch -C "$BOT_BRANCH" "origin/$BOT_BRANCH"
+            git merge --no-edit "origin/$BASE_BRANCH"
           else
-            echo "Branch does not exist yet — it will be created from the current checkout"
+            status=$?
+            if [ "$status" != 2 ]; then
+              echo "Could not determine whether $BOT_BRANCH exists (git exit $status)" >&2
+              exit "$status"
+            fi
+            git switch -c "$BOT_BRANCH"
           fi
-      
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: '3.x'
-      
+
       - name: Install dependencies
         run: |
           sudo apt-get install -y tesseract-ocr
           pip install requests beautifulsoup4 pytesseract Pillow easyocr
-      
-      - name: Find new TTB labels
-        id: find_labels
-        run: |
-          # Set date range
-          if [ -n "${{ github.event.inputs.date_from }}" ]; then
-            DATE_FROM="${{ github.event.inputs.date_from }}"
-          else
-            DATE_FROM=$(date -d '7 days ago' +%Y-%m-%d)
-          fi
-          
-          if [ -n "${{ github.event.inputs.date_to }}" ]; then
-            DATE_TO="${{ github.event.inputs.date_to }}"
-          else
-            DATE_TO=$(date +%Y-%m-%d)
-          fi
-          
-          echo "date_from=${DATE_FROM}" >> $GITHUB_OUTPUT
-          echo "date_to=${DATE_TO}" >> $GITHUB_OUTPUT
-          
-          # Run the script and save output
-          python3 .github/scripts/find_new_ttb_labels.py \
-            --from "${DATE_FROM}" \
-            --to "${DATE_TO}" \
-            --origin "" \
-            --output new_labels.json \
-            --verbose | tee search_output.txt
-          
-          # Check if any new labels were found
-          NEW_COUNT=$(python3 -c "import json; data=json.load(open('new_labels.json')); print(data.get('count', 0))")
-          echo "new_count=${NEW_COUNT}" >> $GITHUB_OUTPUT
-          
-          # Get total results found in registry (pagination now handles all results)
-          TOTAL_RESULTS=$(python3 -c "import json; data=json.load(open('new_labels.json')); print(data.get('total_registry_results', 0))")
-          echo "total_results=${TOTAL_RESULTS}" >> $GITHUB_OUTPUT
-          
-          if [ "$NEW_COUNT" -gt 0 ]; then
-            echo "has_new_labels=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_new_labels=false" >> $GITHUB_OUTPUT
-          fi
-      
-      - name: Download new labels
-        if: steps.find_labels.outputs.has_new_labels == 'true'
-        id: download_labels
-        run: |
-          # Extract TTB IDs from JSON
-          TTB_IDS=$(python3 -c "import json; data=json.load(open('new_labels.json')); print(' '.join(data['new_ttb_ids']))")
-          
-          echo "Downloading labels for TTB IDs: ${TTB_IDS}"
-          
-          # Download each new label and track results
-          SUCCESS_COUNT=0
-          FAIL_COUNT=0
-          FAILED_IDS=""
-          
-          for TTB_ID in $TTB_IDS; do
-            echo "Downloading TTB ID: $TTB_ID"
-            if python3 .github/scripts/download_ttb_labels.py --ttbid "$TTB_ID"; then
-              SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
-            else
-              FAIL_COUNT=$((FAIL_COUNT + 1))
-              FAILED_IDS="$FAILED_IDS $TTB_ID"
-              echo "  ⚠️ Failed to download TTB ID: $TTB_ID"
-            fi
-          done
-          
-          echo ""
-          echo "Download summary: $SUCCESS_COUNT succeeded, $FAIL_COUNT failed"
-          
-          if [ $FAIL_COUNT -gt 0 ]; then
-            echo "Failed TTB IDs:$FAILED_IDS"
-          fi
-          
-          # Save download stats to outputs
-          echo "success_count=$SUCCESS_COUNT" >> $GITHUB_OUTPUT
-          echo "fail_count=$FAIL_COUNT" >> $GITHUB_OUTPUT
-          
-          # Create formatted list of TTB IDs for PR body
-          python3 << 'PYEOF' > ttb_list.txt
-          import json
-          data = json.load(open('new_labels.json'))
-          for ttb_id in data['new_ttb_ids']:
-              url = f'https://www.ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid={ttb_id}'
-              print(f'- [{ttb_id}]({url})')
-          PYEOF
-          
-          # Save to output using heredoc to handle multiline content
-          echo 'ttb_list<<EOF' >> $GITHUB_OUTPUT
-          cat ttb_list.txt >> $GITHUB_OUTPUT
-          echo 'EOF' >> $GITHUB_OUTPUT
-      
-      - name: Run OCR on new labels
-        if: steps.find_labels.outputs.has_new_labels == 'true'
-        run: |
-          # Extract TTB IDs from JSON and run OCR on each newly downloaded label
-          TTB_IDS=$(python3 -c "import json; data=json.load(open('new_labels.json')); print(' '.join(data['new_ttb_ids']))")
-          
-          for TTB_ID in $TTB_IDS; do
-            if [ -d "labels/$TTB_ID" ]; then
-              echo "Running OCR for TTB ID: $TTB_ID"
-              python3 .github/scripts/extract_label_text.py --ttbid "$TTB_ID" || echo "  ⚠️ OCR failed for $TTB_ID (non-fatal)"
-            fi
-          done
-      
-      - name: Commit and push changes
-        id: commit_push
-        if: steps.find_labels.outputs.has_new_labels == 'true'
-        run: |
-          git config user.name "whiskey-automation[bot]"
-          git config user.email "262019200+whiskey-automation[bot]@users.noreply.github.com"
 
-          # Ensure we are on the PR branch (create it from current HEAD if it doesn't exist yet)
-          CURRENT_BRANCH=$(git branch --show-current)
-          if [ "$CURRENT_BRANCH" != "automated/new-ttb-labels" ]; then
-            git checkout -b automated/new-ttb-labels
+      - name: Find new and unfinished TTB labels
+        id: search
+        env:
+          DATE_FROM: ${{ inputs.date_from }}
+          DATE_TO: ${{ inputs.date_to }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          checkpoint=""
+          if [ -z "$DATE_FROM" ] && [ -z "$DATE_TO" ]; then
+            # Ignore pre-migration green runs that could hide registry failures.
+            last_success=$(gh api --method GET \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/find-new-ttb-labels.yml/runs" \
+              -f branch="$BASE_BRANCH" -f event=schedule -f status=success -F per_page=20 \
+              --jq '[.workflow_runs[] | select(.display_title == "Find New TTB Labels (tracked coverage)")][0].created_at // ""')
+            # Bootstrap from the last known coverage if successful runs are no longer retained.
+            checkpoint="${last_success%%T*}"
+            checkpoint="${checkpoint:-2026-12-10}"
+          fi
+          status=0
+          python3 -u .github/scripts/find_new_ttb_labels.py \
+            --from="$DATE_FROM" --to="$DATE_TO" --checkpoint="$checkpoint" \
+            --output "$TTB_REPORT_DIR/search.json" --verbose 2>&1 | tee "$TTB_REPORT_DIR/search.log" || status=$?
+          if [ -s "$TTB_REPORT_DIR/search.json" ]; then
+            echo "has_results=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+
+      - name: Download attachments and run OCR
+        id: process
+        if: ${{ !cancelled() && steps.search.outputs.has_results == 'true' }}
+        run: |
+          set -o pipefail
+          python3 -u .github/scripts/process_ttb_labels.py --hydrate \
+            --search-results "$TTB_REPORT_DIR/search.json" --output "$TTB_REPORT_DIR/processing.json" \
+            2>&1 | tee "$TTB_REPORT_DIR/processing.log"
+
+      - name: Publish available label changes
+        id: publish
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: |
+          git add --sparse -A -- labels/
+          if ! git diff --cached --quiet; then
+            git commit -m "Update TTB label images and processing state"
           fi
 
-          # Include newly downloaded images outside the sparse checkout.
-          git add --sparse -A
-
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-          else
-            git commit -m "Add new TTB labels from ${{ steps.find_labels.outputs.date_from }} to ${{ steps.find_labels.outputs.date_to }}"
-            git push origin automated/new-ttb-labels
-            echo "has_changes=true" >> $GITHUB_OUTPUT
+          # After a squash merge, an old bot branch can be ahead by commits but have no label delta.
+          if git diff --quiet "origin/$BASE_BRANCH" HEAD -- labels/; then
+            echo "No label changes to publish relative to $BASE_BRANCH"
+            exit 0
           fi
+          if ! git diff --quiet "origin/$BASE_BRANCH" HEAD -- . ':(exclude)labels/**'; then
+            echo "Refusing to publish non-label changes from $BOT_BRANCH" >&2
+            exit 1
+          fi
+          git push origin "HEAD:refs/heads/$BOT_BRANCH"
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
 
-      - name: Create or update Pull Request
-        if: steps.commit_push.outputs.has_changes == 'true'
+      - name: Reconcile pull request and auto-merge
+        id: reconcile
+        if: ${{ !cancelled() && steps.publish.outputs.has_changes == 'true' }}
         env:
           GH_TOKEN: ${{ steps.generate_token.outputs.token }}
         run: |
-          EXISTING_PR=$(gh pr list --head automated/new-ttb-labels --base main --json number --jq '.[0].number' 2>/dev/null)
-
-          if [ -z "$EXISTING_PR" ]; then
-            PR_BODY=$(printf '%s\n' \
-              '## New TTB COLA Labels Found' \
-              '' \
-              'This PR was automatically created by the daily TTB label finder workflow.' \
-              '' \
-              '**Search Date Range:** ${{ steps.find_labels.outputs.date_from }} to ${{ steps.find_labels.outputs.date_to }}' \
-              '**New Labels Found:** ${{ steps.find_labels.outputs.new_count }}' \
-              '**Download Results:** ${{ steps.download_labels.outputs.success_count }} succeeded, ${{ steps.download_labels.outputs.fail_count }} failed' \
-              '**Total Registry Results:** ${{ steps.find_labels.outputs.total_results }}' \
-              '' \
-              '### Search Criteria' \
-              '- **Origin Code:** All origin codes (not limited to Kentucky)' \
-              '- **Product Class/Type:** 100-150 (whiskey)' \
-              '- **Pagination:** Enabled (automatically retrieves all pages)' \
-              '' \
-              '### New TTB IDs' \
-              '' \
-              'The following new TTB IDs were found and downloaded:' \
-              '' \
-              '${{ steps.download_labels.outputs.ttb_list }}' \
-              '' \
-              '### Next Steps' \
-              '' \
-              '1. Review the downloaded label images in the `labels/` directory' \
-              '2. Verify the labels are for whiskey products' \
-              '3. Consider adding entries to `_data/whiskeyindex.csv` if these are new products' \
-              '4. Merge this PR to add the labels to the repository' \
-              '' \
-              '---' \
-              '*Automated by `.github/workflows/find-new-ttb-labels.yml`*')
-            gh pr create \
-              --head automated/new-ttb-labels \
-              --base main \
-              --title "New TTB Labels: ${{ steps.find_labels.outputs.new_count }} found (${{ steps.find_labels.outputs.date_from }} to ${{ steps.find_labels.outputs.date_to }})" \
-              --body "$PR_BODY" \
-              --label "automated" \
-              --label "ttb-labels"
-
-            gh pr merge automated/new-ttb-labels --auto --squash
-          else
-            echo "PR #${EXISTING_PR} already exists — new commits pushed to existing branch"
+          pr=$(gh pr list --state open --head "$BOT_BRANCH" --base "$BASE_BRANCH" --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            pr=$(gh pr create --head "$BOT_BRANCH" --base "$BASE_BRANCH" \
+              --title "Update TTB COLA labels" \
+              --body "Updates TTB label images, OCR text, and retry state. Review the label changes under \`labels/\`; search coverage and incomplete IDs are in the [discovery run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)." \
+              --label automated --label ttb-labels)
           fi
-      
-      - name: Upload search results as artifact
-        if: steps.find_labels.outputs.has_new_labels == 'true'
+          auto_merge=$(gh pr view "$pr" --json autoMergeRequest --jq '.autoMergeRequest != null')
+          if [ "$auto_merge" != true ]; then
+            gh pr merge "$pr" --auto --squash
+          fi
+
+      - name: Summarize label discovery
+        if: always()
+        env:
+          SEARCH_OUTCOME: ${{ steps.search.outcome }}
+          PROCESS_OUTCOME: ${{ steps.process.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          PR_OUTCOME: ${{ steps.reconcile.outcome }}
+        run: |
+          {
+            echo '## TTB label discovery'
+            echo
+            echo "- Search step: ${SEARCH_OUTCOME:-not run}"
+            echo "- Processing step: ${PROCESS_OUTCOME:-not run}"
+            echo "- Publish step: ${PUBLISH_OUTCOME:-not run}"
+            echo "- PR reconciliation: ${PR_OUTCOME:-not run}"
+            if command -v python3 >/dev/null; then
+              python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          def read(name):
+              path = Path(os.environ["RUNNER_TEMP"]) / "ttb-discovery" / name
+              return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+          search = read("search.json")
+          processing = read("processing.json")
+          print(f"- Registry search: {search.get('status', 'no search results recorded')}")
+          if "date_range" in search:
+              dates = search["date_range"]
+              print(f"- Coverage: {dates['from']} to {dates['to']}")
+              print(f"- Registry results: {search['total_registry_results']} ({search['pages']} pages)")
+              print(f"- Labels to process: {search['count']} ({search['backlog_count']} from backlog)")
+          for stage in ("download", "ocr"):
+              counts = processing.get("counts", {}).get(stage)
+              result = ", ".join(f"{n} {name}" for name, n in counts.items()) if counts else "not run"
+              print(f"- {stage.upper() if stage == 'ocr' else stage.title()}: {result}")
+          if "new_ttb_ids" in search:
+              failed = processing.get("failed_ids", search["new_ttb_ids"])
+              print(f"- Incomplete IDs: {', '.join(failed) or 'none'}")
+          if search.get("error"):
+              print("\nSearch error (also available in the artifact):")
+              print("\n    " + search["error"].replace("\n", "\n    "))
+          PY
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload label discovery diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: new-labels-${{ steps.find_labels.outputs.date_to }}
-          path: |
-            new_labels.json
-            search_output.txt
+          name: ttb-label-discovery-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ttb-discovery/
           retention-days: 30
-      
-      - name: No new labels found
-        if: steps.find_labels.outputs.has_new_labels == 'false'
-        run: |
-          echo "No new TTB labels found for date range ${{ steps.find_labels.outputs.date_from }} to ${{ steps.find_labels.outputs.date_to }}"
-          echo "No PR will be created."

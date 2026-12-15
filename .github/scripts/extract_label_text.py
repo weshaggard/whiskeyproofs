@@ -45,8 +45,17 @@ import re
 import sys
 from pathlib import Path
 
+from label_state import (
+    IMAGE_SUFFIXES,
+    OCR_HEADER as EXTRACTED_TEXT_HEADER,
+    STATE_FILE,
+    download_complete,
+    load_state,
+    ocr_complete,
+    save_state,
+    valid_image,
+)
 
-EXTRACTED_TEXT_HEADER = "## Extracted Label Text"
 
 # Tesseract PSM modes to try, in order of preference.
 # 11 = Sparse text (best for labels with scattered text)
@@ -109,7 +118,8 @@ def _get_easyocr_reader():
         import easyocr  # noqa: PLC0415
         _easyocr_reader = easyocr.Reader(["en"], gpu=False, verbose=False)
         return _easyocr_reader
-    except Exception:
+    except Exception as error:
+        print(f"  EasyOCR unavailable: {error}")
         _easyocr_unavailable = True
         return None
 
@@ -197,9 +207,8 @@ def extract_text_from_image(image_path):
     Tries Tesseract (multiple PSM modes) and, if available, EasyOCR.  Returns
     whichever engine produces the highest-quality result.
 
-    Returns None if the required OCR tooling (Tesseract) is unavailable —
-    this signals the caller to abort.  Returns an empty string when all engines
-    fail or produce only noise below the quality threshold.
+    Returns None on an image or Tesseract failure. An empty string instead
+    means OCR ran successfully but produced no readable text.
     """
     try:
         import pytesseract
@@ -208,27 +217,33 @@ def extract_text_from_image(image_path):
         print("  ⚠️  pytesseract or Pillow not installed. Skipping OCR.")
         return None
 
-    try:
-        img = Image.open(image_path)
-    except Exception as e:
-        print(f"  ⚠️  Cannot open image {image_path.name}: {e}")
-        return ""
-
     best_text = ""
     best_quality = 0.0  # word_count × score
+    tesseract_succeeded = False
+    tesseract_error = None
 
     # ── Tesseract (multiple PSM modes) ──────────────────────────────────────
-    for psm in PSM_MODES:
-        try:
-            raw = pytesseract.image_to_string(img, config=f"--psm {psm}")
-            score, word_count = score_text_quality(raw)
-            quality = word_count * score
-            if quality > best_quality:
-                best_text = raw
-                best_quality = quality
-        except Exception as e:
-            if psm == PSM_MODES[-1] and not best_text:
-                print(f"  ⚠️  Tesseract error on {image_path.name}: {e}")
+    try:
+        with Image.open(image_path) as img:
+            img.load()
+            for psm in PSM_MODES:
+                try:
+                    raw = pytesseract.image_to_string(img, config=f"--psm {psm}")
+                except (pytesseract.TesseractError, OSError, RuntimeError) as error:
+                    tesseract_error = error
+                    continue
+                tesseract_succeeded = True
+                score, word_count = score_text_quality(raw)
+                quality = word_count * score
+                if quality > best_quality:
+                    best_text = raw
+                    best_quality = quality
+    except (OSError, Image.DecompressionBombError) as error:
+        print(f"  Cannot open image {image_path.name}: {error}")
+        return None
+    if not tesseract_succeeded:
+        print(f"  Tesseract failed on {image_path.name}: {tesseract_error}")
+        return None
 
     # ── EasyOCR (optional) ───────────────────────────────────────────────────
     reader = _get_easyocr_reader()
@@ -255,7 +270,7 @@ def extract_text_from_image(image_path):
     return clean_text(best_text)
 
 
-def process_label_directory(ttbid_dir, force=False):
+def process_label_directory(ttbid_dir, force=False, expected_images=None):
     """
     Extract text from all images in a label directory and append to README.md.
 
@@ -283,9 +298,11 @@ def process_label_directory(ttbid_dir, force=False):
         return "skipped"
 
     # Find all image files (jpg, png) sorted for consistent ordering
-    image_files = sorted(
-        [f for f in ttbid_dir.iterdir() if f.suffix.lower() in (".jpg", ".jpeg", ".png")]
-    )
+    if expected_images is None:
+        image_files = sorted(f for f in ttbid_dir.iterdir()
+                             if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES)
+    else:
+        image_files = [ttbid_dir / name for name in sorted(expected_images)]
 
     if not image_files:
         print(f"  ⚠️  No images found in {ttbid_dir.name}")
@@ -299,14 +316,12 @@ def process_label_directory(ttbid_dir, force=False):
     for img_file in image_files:
         text = extract_text_from_image(img_file)
         if text is None:
-            # OCR tooling not available - abort
             return "failed"
         if text:
             any_text_found = True
             display_name = img_file.stem.replace("_", " ").title()
             text_sections.append(f"### {display_name}\n\n{text}")
         else:
-            # Empty string: image failed to open, had an OCR error, or failed quality check
             excluded_count += 1
 
     if not any_text_found:
@@ -360,6 +375,21 @@ def process_label_directory(ttbid_dir, force=False):
     return "success"
 
 
+def process_tracked_label(directory, force=False):
+    state = load_state(directory)
+    expected = state["download"]["expected_images"]
+    if not download_complete(state) or not all(valid_image(directory, name) for name in expected):
+        print(f"  Cannot run OCR for {directory.name}: download is incomplete or images are missing")
+        result = "failed"
+    elif not force and ocr_complete(directory, state):
+        return "skipped"
+    else:
+        result = process_label_directory(directory, force=True, expected_images=expected)
+    state["ocr"] = {"status": "complete" if result == "success" else "failed"}
+    save_state(directory, state)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Extract text from TTB label images and append to README.md files"
@@ -402,6 +432,8 @@ def main():
 
     # Determine which directories to process
     if args.ttbid:
+        if not re.fullmatch(r"[0-9]+", args.ttbid):
+            parser.error("--ttbid must contain only ASCII digits")
         ttbid_dirs = [labels_dir / args.ttbid]
         if not ttbid_dirs[0].exists():
             print(f"❌ Label directory not found: {ttbid_dirs[0]}")
@@ -424,7 +456,10 @@ def main():
         if len(ttbid_dirs) > 1:
             print(f"[{i}/{len(ttbid_dirs)}] {ttbid_dir.name}...", end=" ", flush=True)
 
-        result = process_label_directory(ttbid_dir, force=args.force)
+        if (ttbid_dir / STATE_FILE).is_file():
+            result = process_tracked_label(ttbid_dir, force=args.force)
+        else:
+            result = process_label_directory(ttbid_dir, force=args.force)
 
         if result == "success":
             success += 1
@@ -452,7 +487,7 @@ def main():
     print(f"  Total:     {len(ttbid_dirs)}")
     print(f"{'='*60}")
 
-    return 0 if failed == 0 else 1
+    return int(failed > 0 or no_images > 0)
 
 
 if __name__ == "__main__":

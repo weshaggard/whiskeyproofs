@@ -65,6 +65,27 @@ python3 -m unittest discover -s .github/scripts -p 'test_check_discovery_sources
 python3 .github/scripts/check_discovery_sources.py --report /tmp/source-health.md
 ```
 
+## TTB label discovery
+
+**Find New TTB Labels** runs daily at 15:00 UTC and supports manual
+`date_from`/`date_to` inputs in `YYYY-MM-DD` format. Without explicit dates, it
+searches from the earlier of seven days ago or the latest successful scheduled
+run's creation date, inclusive. It only trusts runs named
+`Find New TTB Labels (tracked coverage)`; if none are retained, it starts no
+later than 2026-12-10, the last known coverage before this recovery mechanism.
+Manual runs do not advance scheduled coverage.
+
+The workflow serializes writes to `automated/new-ttb-labels` and merges current
+`main` into the bot branch before processing. It pushes available label
+changes even if some stages fail, then reconciles the PR and auto-merge whenever
+the branch still contains unpublished label changes. Required checks and
+reviews still determine whether the PR can merge.
+
+Check the job summary and the `ttb-label-discovery-*` artifact for registry
+coverage, download and OCR counts, and failed or deferred TTB IDs. Incomplete
+runs fail without advancing scheduled coverage; their saved IDs are retried
+outside the current search window too.
+
 ## Automated PR Setup
 
 To enable automatic workflow triggering for PRs created by automated workflows (TTB label finder) and GitHub Copilot, **see the detailed setup guide:**
