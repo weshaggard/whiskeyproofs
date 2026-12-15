@@ -113,7 +113,6 @@ DEPENDENCIES
   base64 (~> 0.3.0)
   bigdecimal (~> 3.1)
   csv (~> 3.3.6)
-  http_parser.rb (~> 0.6.0)
   jekyll (~> 4.3.3)
   jekyll-feed (~> 0.12)
   jekyll-seo-tag (~> 2.8)
