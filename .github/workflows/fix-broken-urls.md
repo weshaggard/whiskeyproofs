@@ -31,6 +31,9 @@ imports:
   - shared/whiskey-research-network.md
 
 checkout:
+  # Schedule/dispatch only: skip the PR-branch checkout so the activation job
+  # does a sparse .github checkout instead of a full (~4.8 GB) repo snapshot.
+  pull-request: false
   fetch-depth: 1
   sparse-checkout: |
     .github

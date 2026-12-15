@@ -35,9 +35,14 @@ imports:
   - shared/whiskey-research-network.md
 
 checkout:
+  # Schedule/dispatch only: skip the PR-branch checkout so the activation job
+  # does a sparse .github checkout instead of a full (~4.8 GB) repo snapshot.
+  pull-request: false
   fetch-depth: 1
   # Cone-mode directories only (gh-aw does not expose non-cone mode). Label
-  # metadata is added by a pre-agent step; label images are never written to disk.
+  # metadata is added by a pre-agent step, so label images are not checked out.
+  # gh-aw still fetches their blobs (it forces filter: blob:limit=1GiB on sparse
+  # checkouts); see WORKFLOW_TRIGGERS.md "Checkout size".
   sparse-checkout: |
     .github
     _data
