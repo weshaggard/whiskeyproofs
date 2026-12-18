@@ -1,0 +1,92 @@
+# TTB COLA Label Images - TTBID 26344001000197
+
+**Brand Name:** JIM BEAM
+
+**Issue Date:** 12/11/2026
+
+**Origin Code:** 22
+
+**Product Class/Type:** 101
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26344001000197)
+
+## Label Images
+
+### Label 1
+
+![Label 1](./label_1.jpg)
+
+### Label 2
+
+![Label 2](./label_2.jpg)
+
+### Label 3
+
+![Label 3](./label_3.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+*1 image(s) excluded: text did not meet readability threshold*
+
+**Detected Proof:** 107
+**Detected Age:** 5 Years
+
+### Label 1
+
+JmBEAM
+BEAM
+7
+B
+ARD
+Z0
+AGED
+5
+YEARS
+PATIENTLY CRAFTED
+With NOTES OF
+FOR THIRTEEN
+Rich VANILLA
+AnD
+YEARS IN OAK
+SEASONED OAK
+TIME
+HONORED
+KenTuCKY StRaIGHT BOURBON WhISKEY
+Qarea B bean
+[
+NONE GENUINE WITHOUT MY SIGNATURE
+107 PROOF
+53.5% ALCIVOL
+2
+1
+;
+
+### Label 2
+
+Like OUR FAMILY TREE, BEAM BOURBON GROWS RICHER
+WITH TIME . OUR 13-YEAR BOURBON HONORS THAT LEGACY:
+SHAPED BY OAK AND PATIENCE. ALWAYS TIME-HONORED :
+DISTILLED AND bOTTLeD BY
+JAMES B. BEAM DISTILLING CO
+CLERMONT 'FRANKFORT 'KenTuCKY 'USA
+53.59 ALCIVOL (107 PROOF) 7O0 mL
+Per |,5FL. Oz. Arerage Analysis:
+NOT FOR UNDERACE
+Calories:/30; Carbs: Og; Protein; Og; Fat: Ug
+UNFILTERED FOR A RICHER, FULLER FLAVOR, YOU MIGHT SEE PARTICLES OR CLOUDINESS IN
+THE LIQUID WHICH IS A NATURAL FEATURE OF UNFILTERED WhISKEY  JIM BEAM BOURBON
+IS QUALITY SCREENED TO REMOVE PIECES OF CHARRED BARREL WOOD.
+GOVERNMENTWARNING: (I) ACCORDING TO THE SURGEON GENERAL,
+WOMEN  ShOULD NOT DRINK ALCOHOLIC BEVERAGES DIRING PREG:
+Nancy bECAUSE OF ThE RISK OF bRTH DEFECTS. (2) CONSUMPTLON
+OF ALCOhOLIC BEVERAGES IMPAIRS YOUR abilTy TO DRIVE A Car
+OR  PERATE   MachineRK
+AnD  May  CAUSe   hEALTh  pROBLEMS .
+DRINKSMART.COM
+CA CRV mevt Ref I56
+IA REF 5c
+1
+80686"01551
+2
