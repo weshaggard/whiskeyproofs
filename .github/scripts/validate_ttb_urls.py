@@ -46,6 +46,7 @@ TRANSIENT_ERROR_PREFIX = 'Transient: '
 TRANSIENT_ERROR_PATTERNS = [
     'Connection reset by peer',
     'Connection refused',
+    'Network is unreachable',
     'timed out',
     'RemoteDisconnected',
     'IncompleteRead',
