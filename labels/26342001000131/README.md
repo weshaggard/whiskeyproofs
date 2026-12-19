@@ -1,0 +1,111 @@
+# TTB COLA Label Images - TTBID 26342001000131
+
+**Brand Name:** NO DILIGENCE
+
+**Issue Date:** 12/15/2026
+
+**Origin Code:** 22
+
+**Product Class/Type:** 101
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26342001000131)
+
+## Label Images
+
+### Back Label
+
+![Back Label](./back_label.jpg)
+
+### Front Label
+
+![Front Label](./front_label.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Proof:** 112.1
+**Detected Age:** 9 Years
+
+### Back Label
+
+NO DILIGENCE |
+SINGLE BARREL
+GREAT DEALS.
+STILL NO DILIGENCE.
+BETTER BOURBON.
+Some chase perfection. We chase
+enough -
+and then raise a glass:
+No Diligence is for the dreamers, the
+doers and the deal makers. It's a
+reminder that in real estate, aS in life
+you don't need to overthink it. You
+just need to get it done
+1
+aw
+SAME CREW. NEW BARREL.
+STILL NO DILIGENCE_
+REAL ESTATE
+AGED A MINIMUM OF
+GOOD BOURBON
+BUILDS
+9 YEARS
+BUILDS
+WEALTH
+RELATIONSHIPS_
+GOVERNMENT WARNING:
+ACCURDING TO THE SURGEUN GENERAL,
+WUMEH SHUULD NUT DRINK ALCOHOLIC BEVERAGES DURING PREGNANCY
+BECAUSE OF THE RISK OF BIRTH DEFECTS. (2) CUNSUMPTHOH OF aLCuhOlIC
+BEVERAHES HMPALRS YOUR abiLITY TO DRIVE
+Car OR OpERATE MACHINERY;
+AND MaY CAUSE HEaLTH PRUBLEMS
+84400'
+59855
+BOTTLED BY: LOG STILL DISTILLERY - GETHSEMANE, KENTUCKY
+NO DILIGENCE
+good
+)eal
+
+### Front Label
+
+EST: 2026
+DILIGENCE
+SINGLE BARREL
+BOTTLED BI
+STRAIGHT KENTUCKY BOURBON WHISKEY
+FOUR PARTNERS
+ONE VISION
+GREG, GREG _
+NHAT & LASH
+DEALS. FRIENDSHIP:
+BOURBON:
+ND
+SINGLE BARREL
+AGED A MINIMUM OF
+BOTTLED BY FOUR PARTNERS
+WHO CLOSE DEALS
+9 YEARS
+AND OPEN BOTTLES
+HAND SELECTED
+FROM THE HEART OF KENTUCKY
+NNEW CHARRED OAK BARRELS
+112.12
+&e
+EDisloence " foe othen ,
+56.06%
+ALC /VOL
+PROOF
+DRINK RESPONSIBLY. CLOSE IRRESPONSIBLY
+750 ML
+MADE IN KENTUCKY
+3
+NO
+MAXIMUM
+REWARD
+MINIMUM
+EFFORT
+AWA
+DEAL
+peapl

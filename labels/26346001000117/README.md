@@ -1,0 +1,68 @@
+# TTB COLA Label Images - TTBID 26346001000117
+
+**Brand Name:** BLACKOUT
+
+**Issue Date:** 12/16/2026
+
+**Origin Code:** 22
+
+**Product Class/Type:** 101
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26346001000117)
+
+## Label Images
+
+### Back Label
+
+![Back Label](./back_label.jpg)
+
+### Front Label
+
+![Front Label](./front_label.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+### Back Label
+
+B
+BLACKOUTBARRELCOMPANYCOM
+DISTILLED AND AGED IN KENTUCKY
+BOTTLED BY OLD LOUISVILLE WHISKEY CO
+LOUISVILLE, KENTUCKY
+GOVERNMENT WARNING: (1) ACCORDING TO THE SURGEON
+GENERAL,
+WOMEN SHOULD NOT DRINK ALCOHOLIC
+BEVERAGES DURING PREGNANCY BECAUSE OF THE RISK OF
+BIRTH
+DEFECTS.
+(2) CONSUMPTION
+OF ALCOHOLIC
+BEVERAGES IMPAIRS YOUR ABILITY TO DRIVE A CAR OR
+OPERATE MACHINERY, AND MAY CAUSE HEALTH PROBLEMS.
+BARREL PROOF
+NON-CHILL FILTERED
+MEVT REF 1Sc
+IA REF Sc CA CRV
+750 ml
+60 0 1 4
+4251 0
+3
+BARREL NO.
+
+### Front Label
+
+EST WER "2016
+
+-
+
+STRAIGHT BOURBON WHISKEY
+
+SINGLE B BARREL
+
+PROOF AGED ALCIVOL
+
+osc) 9 Faye
+
+YEARS
