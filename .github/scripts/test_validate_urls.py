@@ -3,7 +3,8 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import MagicMock, call, patch
+import urllib.error
 
 import validate_urls
 
@@ -48,3 +49,30 @@ class UrlValidationTests(unittest.TestCase):
                 check.assert_not_called()
                 self.assertTrue(validate_urls.validate_csv_urls(current))
                 check.assert_called_once_with('https://example.com/a')
+
+
+class HeadFallbackTests(unittest.TestCase):
+    @staticmethod
+    def http_error(code):
+        return urllib.error.HTTPError('https://example.com', code, 'error', {}, io.BytesIO())
+
+    def check(self, *outcomes):
+        responses = [self.http_error(o) if o >= 400 else MagicMock(status=o) for o in outcomes]
+        for response in responses:
+            if not isinstance(response, Exception):
+                response.__enter__.return_value = response
+        with patch.object(validate_urls.urllib.request, 'urlopen', side_effect=responses) as fetch:
+            result = validate_urls.validate_url('https://example.com/page')
+        return result, [c.args[0].get_method() for c in fetch.call_args_list]
+
+    def test_rejected_or_blocked_head_is_retried_with_get(self):
+        for code in (403, 405, 501):
+            with self.subTest(code=code):
+                self.assertEqual(self.check(code, 200), ((True, '', False), ['HEAD', 'GET']))
+
+    def test_get_result_is_reported_when_fallback_also_fails(self):
+        self.assertEqual(self.check(405, 404), ((False, 'HTTP 404', False), ['HEAD', 'GET']))
+        self.assertEqual(self.check(403, 403), ((False, 'HTTP 403', True), ['HEAD', 'GET']))
+
+    def test_other_head_failures_do_not_retry(self):
+        self.assertEqual(self.check(404), ((False, 'HTTP 404', False), ['HEAD']))

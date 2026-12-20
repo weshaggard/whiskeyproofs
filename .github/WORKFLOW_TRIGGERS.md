@@ -28,7 +28,9 @@ workflow_dispatch:
 ```
 Allows manual triggering from the Actions tab.
 
-`validate-and-build` requires CSV structure validation and the Jekyll build
+`validate-and-build` requires the script unit tests (run with the pinned
+`.github/scripts/requirements-test.txt` dependencies and no network access),
+CSV structure validation, and the Jekyll build
 using the checked-in `.ruby-version` and `Gemfile.lock`. It does not check live
 links. Only a push to `main` or a manual run on `main` can deploy.
 

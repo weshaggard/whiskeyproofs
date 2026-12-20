@@ -43,6 +43,7 @@ Dependencies:
 import argparse
 import re
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 from label_state import (
@@ -172,18 +173,16 @@ def extract_proof_and_age(combined_text):
 
     # Search full combined text for proof
     for m in _PROOF_RE.finditer(combined_text):
-        raw = next((v for v in m.groups() if v is not None), None)
+        groups = m.groups()
+        raw = next((v for v in groups if v is not None), None)
         if raw:
-            val = float(raw)
-            # US whiskey minimum is 80 proof, so any matched value below that
-            # is treated as ABV — double it to derive proof.
-            if val < 80:
-                val = val * 2
-            # Preserve integer values as integers; keep at most 1 decimal place
-            if val != int(val):
-                val = round(val, 1)
+            val = Decimal(raw)
+            # Only ABV alternatives (groups 3-5) are doubled; explicit PROOF values are kept.
+            if any(v is not None for v in groups[2:]):
+                val *= 2
+            val = val.quantize(Decimal("0.01"))
             if MIN_PROOF <= val <= MAX_PROOF:
-                proof_val = int(val) if val == int(val) else val
+                proof_val = val.normalize() if val != val.to_integral() else val.to_integral()
                 break
 
     # Search full combined text for age

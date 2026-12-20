@@ -43,6 +43,12 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: .github/scripts/requirements-test.txt
+      - name: Install script test dependencies
+        run: pip install -r .github/scripts/requirements-test.txt
+      - name: Run script unit tests
+        run: python3 -m unittest discover -v -s .github/scripts -p 'test_*.py'
       - name: Run data validation script
         run: python3 .github/scripts/validate_whiskey_data.py
       - name: Setup Ruby

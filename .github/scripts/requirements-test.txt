@@ -1,0 +1,4 @@
+requests==2.34.2
+beautifulsoup4==4.15.0
+pytesseract==0.3.13
+Pillow==13.0.0

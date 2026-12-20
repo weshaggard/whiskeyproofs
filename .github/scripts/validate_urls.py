@@ -12,10 +12,15 @@ import ssl
 import time
 from typing import Dict, Iterator, Optional, Tuple
 
+# HEAD responses that are retried with GET: method not allowed/implemented, and
+# 403s from bot protection that often applies only to HEAD.
+HEAD_FALLBACK_ERRORS = {'HTTP 403', 'HTTP 405', 'HTTP 501'}
+
 
 def validate_url(url: str, timeout: int = 10) -> Tuple[bool, str, bool]:
     """
-    Validate a URL by making a HEAD request.
+    Validate a URL by making a HEAD request, falling back to GET when the
+    site rejects HEAD (405/501) or bot-blocks it (403).
 
     Handles two special cases:
     1. Bot protection: Sites commonly return 403 for automated requests but work fine in
@@ -52,20 +57,23 @@ def validate_url(url: str, timeout: int = 10) -> Tuple[bool, str, bool]:
             return False, f"DNS Error: {reason}", False
         return False, f"URL Error: {reason}", True
 
-    def _try_head_request(context=None) -> Tuple[bool, str, bool]:
-        """Make a single HEAD request, optionally with a custom SSL context."""
+    def _try_request(method: str, context=None) -> Tuple[bool, str, bool]:
+        """Make a single request, optionally with a custom SSL context."""
         try:
-            req = urllib.request.Request(url, method='HEAD')
+            req = urllib.request.Request(url, method=method)
             kwargs: dict = {'timeout': timeout}
             if context is not None:
                 kwargs['context'] = context
-            response = urllib.request.urlopen(req, **kwargs)
+            # Closing without reading the body keeps the GET fallback cheap.
+            with urllib.request.urlopen(req, **kwargs) as response:
+                status = response.status
             # urllib follows redirects, so any 2xx/3xx result here means success
-            if 200 <= response.status < 400:
+            if 200 <= status < 400:
                 return True, "", False
             # 4xx/5xx reached without raising HTTPError (unusual but handle gracefully)
-            return False, f"HTTP {response.status}", is_transient_http_error(response.status)
+            return False, f"HTTP {status}", is_transient_http_error(status)
         except urllib.error.HTTPError as e:
+            e.close()
             return False, f"HTTP {e.code}", is_transient_http_error(e.code)
         except urllib.error.URLError as e:
             if isinstance(e.reason, ssl.SSLError):
@@ -77,16 +85,23 @@ def validate_url(url: str, timeout: int = 10) -> Tuple[bool, str, bool]:
         except Exception as e:
             return False, f"Error: {str(e)}", True
 
+    def _check(context=None) -> Tuple[bool, str, bool]:
+        result = _try_request('HEAD', context)
+        if not result[0] and result[1] in HEAD_FALLBACK_ERRORS:
+            # Some sites reject HEAD (or bot-block it) but serve GET normally.
+            return _try_request('GET', context)
+        return result
+
     # First attempt with default SSL context
     try:
-        return _try_head_request()
+        return _check()
     except urllib.error.URLError as e:
-        # Only SSL errors are re-raised by _try_head_request; retry with lenient verification
+        # Only SSL errors are re-raised by _try_request; retry with lenient verification
         try:
             ssl_context = ssl.create_default_context()
             ssl_context.check_hostname = False
             ssl_context.verify_mode = ssl.CERT_NONE
-            return _try_head_request(context=ssl_context)
+            return _check(context=ssl_context)
         except urllib.error.URLError as e2:
             return classify_url_error(e2)
         except Exception as e2:

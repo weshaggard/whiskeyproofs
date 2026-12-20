@@ -14,6 +14,15 @@ This directory contains utility scripts for the Whiskey Proofs database.
 
 ## Available Scripts
 
+Pinned Python dependencies are in `requirements.txt` (all scripts, including EasyOCR) and `requirements-test.txt` (the lighter set the unit tests need). Run the script unit tests, which mock all network access, with:
+
+```bash
+pip install -r .github/scripts/requirements-test.txt
+python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+```
+
+The `validate-and-build` PR check runs these tests.
+
 ### find_new_ttb_labels.py
 
 Searches the TTB COLA Public Registry for new whiskey approvals and requeues tracked labels with unfinished downloads or OCR.
@@ -165,7 +174,7 @@ Summary:
 - Not all TTB IDs have label images available online
 - Some older TTB IDs may not have images in the public registry
 - The script uses session-based authentication to access TTB images
-- SSL certificate verification is disabled due to TTB certificate issues
+- SSL certificate verification is disabled due to TTB certificate issues: `ttbonline.gov` serves only its leaf certificate without the Entrust intermediate, so verification fails with `requests`/certifi and Linux OpenSSL (it only passes where the OS fetches missing intermediates, as Windows does). Re-check before enabling verification in the TTB scripts, including `validate_ttb_urls.py`.
 
 ### validate_whiskey_data.py
 
@@ -240,9 +249,9 @@ python3 .github/scripts/validate_urls.py
 ```
 
 **Features:**
-- Validates URLs by making HTTP HEAD requests
+- Validates URLs by making HTTP HEAD requests, retrying with GET when a site rejects HEAD (405/501) or returns 403 to it
 - Caches validation results for duplicate URLs (performance optimization)
-- Treats Angel's Envy 403 errors as valid (bot protection)
+- Treats 403 responses that persist after the GET retry as transient warnings (bot protection)
 - Shows detailed progress with checkmarks for valid URLs
 - Provides summary statistics
 

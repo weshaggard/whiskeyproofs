@@ -269,3 +269,19 @@ class ProcessingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProofParsingTests(unittest.TestCase):
+    def test_only_abv_matches_are_doubled(self):
+        cases = {
+            "70 PROOF": "70",
+            "100 PROOF": "100",
+            "PROOF | 120.00": "120",
+            "75% ALC/VOL": "150",
+            "ALC/VOL 63.55%": "127.1",
+            "63.555% ALC/VOL": "127.11",
+            "40%": "80",
+        }
+        for text, proof in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(ocr.extract_proof_and_age(text)[0], proof)
