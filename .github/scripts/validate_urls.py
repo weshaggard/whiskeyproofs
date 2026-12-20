@@ -10,7 +10,7 @@ import sys
 import urllib.request
 import ssl
 import time
-from typing import Dict, List, Tuple
+from typing import Dict, Iterator, Optional, Tuple
 
 
 def validate_url(url: str, timeout: int = 10) -> Tuple[bool, str, bool]:
@@ -93,7 +93,14 @@ def validate_url(url: str, timeout: int = 10) -> Tuple[bool, str, bool]:
             return False, f"Error: {str(e2)}", True
 
 
-def validate_csv_urls(filename: str, delay: float = 0.3, apply: bool = False) -> bool:
+def read_csv_urls(filename: str) -> Iterator[Tuple[Tuple[str, str, str], str]]:
+    with open(filename, encoding='utf-8', newline='') as f:
+        for row in csv.DictReader(f):
+            yield (row['Name'], row['Batch'], row['ReleaseYear']), (row.get('url') or '').strip()
+
+
+def validate_csv_urls(filename: str, delay: float = 0.3, apply: bool = False,
+                      base: Optional[str] = None) -> bool:
     """
     Validate all URLs in the CSV file with caching for duplicate URLs.
 
@@ -107,21 +114,20 @@ def validate_csv_urls(filename: str, delay: float = 0.3, apply: bool = False) ->
         filename: Path to the CSV file
         delay: Delay between requests to be polite to servers
         apply: When True, clear definitively broken URLs from the CSV instead of failing
+        base: When provided, only check nonempty URLs on new or changed entries
 
     Returns:
         True if there are no definitive failures (or all were cleared), False otherwise
     """
-    # Read CSV and collect all URLs
-    urls_to_check = []
-    with open(filename, 'r') as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            if row.get('url') and row['url'].strip():
-                urls_to_check.append({
-                    'name': row['Name'],
-                    'batch': row['Batch'],
-                    'url': row['url'].strip()
-                })
+    base_urls = dict(read_csv_urls(base)) if base is not None else {}
+    urls_to_check = [
+        {'name': key[0], 'batch': key[1], 'url': url}
+        for key, url in read_csv_urls(filename)
+        if url and url != base_urls.get(key)
+    ]
+    if not urls_to_check:
+        print(f"No {'changed ' if base is not None else ''}URLs to validate in {filename}.")
+        return True
 
     # Count unique URLs
     unique_urls = set(entry['url'] for entry in urls_to_check)
@@ -212,7 +218,7 @@ def validate_csv_urls(filename: str, delay: float = 0.3, apply: bool = False) ->
             # Re-read the full CSV, clear url field for broken entries, write back
             rows = []
             fieldnames = None
-            with open(filename, 'r', newline='') as f:
+            with open(filename, encoding='utf-8', newline='') as f:
                 reader = csv.DictReader(f)
                 fieldnames = reader.fieldnames
                 for row in reader:
@@ -220,7 +226,7 @@ def validate_csv_urls(filename: str, delay: float = 0.3, apply: bool = False) ->
                         row['url'] = ''
                     rows.append(row)
 
-            with open(filename, 'w', newline='') as f:
+            with open(filename, 'w', encoding='utf-8', newline='') as f:
                 writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator='\n')
                 writer.writeheader()
                 writer.writerows(rows)
@@ -243,9 +249,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Validate URLs in whiskeyindex.csv')
     parser.add_argument('filename', nargs='?', default='_data/whiskeyindex.csv',
                         help='Path to the CSV file (default: _data/whiskeyindex.csv)')
-    parser.add_argument('--apply', action='store_true',
-                        help='Clear broken URLs from the CSV instead of failing')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--apply', action='store_true',
+                      help='Clear broken URLs from the CSV instead of failing')
+    mode.add_argument('--base', help='Compare against this CSV and check only added or changed URLs')
     args = parser.parse_args()
 
-    success = validate_csv_urls(args.filename, apply=args.apply)
+    success = validate_csv_urls(args.filename, apply=args.apply, base=args.base)
     sys.exit(0 if success else 1)

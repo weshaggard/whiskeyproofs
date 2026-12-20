@@ -92,8 +92,8 @@ This script will:
 To run the site on your local machine for development:
 
 ### Prerequisites
-- Ruby (version 2.7 or higher)
-- Bundler gem
+- Ruby at the version in [`.ruby-version`](.ruby-version) (on Windows, use RubyInstaller with Devkit)
+- Bundler at the version under `BUNDLED WITH` in [`Gemfile.lock`](Gemfile.lock)
 
 ### Installation Steps
 
