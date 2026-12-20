@@ -80,26 +80,24 @@ Instead, update the existing `ReleaseYear` value to extend the range (for exampl
 
 ## File restrictions
 
-**Only modify `_data/whiskeyindex.csv` and files under `labels/`.** Do not modify any files under `.github/scripts/`, `.github/workflows/`, or `.github/prompts/`. These scripts and workflows are critical infrastructure — modifying them may break the pipeline. If a validation script reports an error, fix the data in `_data/whiskeyindex.csv`, not the script.
+**Only modify `_data/whiskeyindex.csv`.** Files under `labels/` are read-only evidence; new label images are archived by the separate TTB label workflow. Do not modify any files under `.github/scripts/`, `.github/workflows/`, or `.github/prompts/`. These scripts and workflows are critical infrastructure — modifying them may break the pipeline. If a validation script reports an error, fix the data in `_data/whiskeyindex.csv`, not the script. The publishing workflow rejects changes to any other file.
 
 ## Git operations
 
-**Do NOT run any git commands.** Do not `git add`, `git commit`, `git push`, or create any branches.  
-Only edit files on disk. The workflow that runs this prompt handles all git and PR operations after the agent finishes.
+Do not push, open pull requests, or create remote branches yourself. The workflow that runs this prompt defines how to commit locally and publish the result.
 
 ## Validation
 
 Process each candidate release independently. If one entry fails validation or cannot be completed, skip that entry, record it as an error in the report, and continue processing the remaining entries. Do **not** let a single bad entry block additions of valid entries.
 
-After all entries are processed, run validation on the full set of changes:
+After all entries are processed, and before committing, run validation on the full set of changes:
 
 ```bash
 python3 .github/scripts/validate_whiskey_data.py
-python3 .github/scripts/validate_urls.py
-python3 .github/scripts/validate_ttb_urls.py
+python3 .github/scripts/validate_ttb_urls.py --changed-since HEAD --apply
 ```
 
-Only keep changes that pass validation.
+The TTB check covers only IDs that are new since `HEAD`. Exit code 3 means the TTB registry is unavailable: keep the IDs and note it in the report. Only keep changes that pass validation. The workflow independently re-validates the result and checks that newly added URLs are reachable before publishing.
 
 ## Report
 
