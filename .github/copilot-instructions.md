@@ -217,15 +217,19 @@ When adding or updating TTB IDs in the `_data/whiskeyindex.csv` file, always val
 
 ```bash
 python3 .github/scripts/validate_ttb_urls.py
+# Only check IDs you added or changed (faster, avoids scanning the whole index)
+python3 .github/scripts/validate_ttb_urls.py --changed-since origin/main
 ```
 
 **What the TTB Validation Script Does:**
 
 1. **Validates TTB IDs**: Makes HTTP GET requests to check if TTB URLs resolve correctly
-2. **Content validation**: Checks response body for "Unable to process request" error message (TTB returns 200 even for invalid IDs)
-3. **Caches results**: Avoids redundant checks for duplicate TTB IDs
-4. **Dry-run mode**: Preview which IDs would be removed before applying changes
-5. **Auto-removal**: Use `--apply` flag to automatically remove invalid TTB IDs from the CSV
+2. **Content validation**: Only an explicit "Unable to process request" response body counts as an invalid ID (TTB returns 200 even for invalid IDs)
+3. **Outage-safe**: HTTP errors (5xx/429/403), timeouts, and network errors are retried with backoff and reported as *unavailable*, never as invalid. If too many checks are unavailable, the script makes no changes and exits with code 3
+4. **Caches results**: Checks each unique TTB ID once
+5. **Dry-run mode**: Preview which IDs would be removed before applying changes
+6. **Auto-removal**: Use `--apply` to remove confirmed-invalid TTB IDs from the CSV
+7. **Subsets and summaries**: `--ids` / `--changed-since REF` limit the check; `--json-summary PATH` writes a machine-readable result. Exit codes: 0 ok, 1 invalid IDs found, 2 usage error, 3 registry unavailable
 
 **Why TTB Validation Matters:**
 
