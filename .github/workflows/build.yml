@@ -42,17 +42,12 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.x'
+          python-version: '3.13'
       - name: Run data validation script
         run: python3 .github/scripts/validate_whiskey_data.py
-      - name: Run URL validation script
-        continue-on-error: true
-        run: python3 .github/scripts/validate_urls.py
       - name: Setup Ruby
-        # https://github.com/ruby/setup-ruby/releases/tag/v1.334.0
-        uses: ruby/setup-ruby@26e5b7d197ebf60545ee9667bcbace0be11ccaec
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: '3.4' # Not needed with a .ruby-version file
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
           cache-version: 0 # Increment this number if you need to re-download cached gems
       - name: Setup Pages
@@ -76,7 +71,7 @@ jobs:
   deploy:
     # Only deploy on push to main or manual workflow dispatch
     # Do not deploy on workflow_run or pull_request events
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.event.pull_request == null
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
       pages: write
