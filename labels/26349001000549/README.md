@@ -1,0 +1,69 @@
+# TTB COLA Label Images - TTBID 26349001000549
+
+**Brand Name:** BROTHER'S BOND
+
+**Issue Date:** 12/18/2026
+
+**Origin Code:** 27
+
+**Product Class/Type:** 101
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26349001000549)
+
+## Label Images
+
+### Label 1
+
+![Label 1](./label_1.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Proof:** 80
+
+### Label 1
+
+BOTTLED BY
+
+WORLD SPIRITS LTD.
+
+PRINCETON, MN
+
+DISTILLED IN INDIANA
+
+PRODUCT OF USA
+WWW.BROTHERSBONDBOURBON.COM
+
+GOVERNMENT WARNING:
+
+(1) ACCORDING TO THE SURGEON
+GENERAL, WOMEN SHOULD NOT
+DRINK ALCOHOLICBEVERAGES DURING
+PREGNANCY BECAUSE OF THE RISK OF
+BIRTH DEFECTS. (2) CONSUMPTION OF
+‘ALCOHOLIC BEVERAGES IMPAIRS YOUR
+ABILITY TO DRIVE A CAR OR OPERATE
+MACHINERY, AND MAY CAUSE HEALTH
+
+PROBLEMS.
+
+60013"21105
+
+BROTHERS BOND
+
+STRAIGHT BOURBON WHISKEY
+
+0045
+
+BATCH NO
+
+(Leul.s,
+
+FOUR GRAIN © HIGH
+
+100F
+
+9 40% ALC/VOL (80 PROOF)
+
+50 ml
