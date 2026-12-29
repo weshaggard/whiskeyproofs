@@ -1,0 +1,46 @@
+name: Whiskey URL Diagnostics
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - '_data/whiskeyindex.csv'
+      - '.github/scripts/validate_urls.py'
+      - '.github/scripts/test_validate_urls.py'
+      - '.github/workflows/check-whiskey-urls.yml'
+  schedule:
+    - cron: '43 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-urls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: |
+            /_data/whiskeyindex.csv
+            /.github/scripts/
+          sparse-checkout-cone-mode: false
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Test URL validation
+        run: python3 -m unittest discover -s .github/scripts -p 'test_validate_urls.py'
+      - name: Check changed PR URLs
+        if: github.event_name == 'pull_request'
+        run: |
+          # The first parent of the PR merge commit is the exact base used by this run.
+          git show HEAD^1:_data/whiskeyindex.csv > "$RUNNER_TEMP/base-whiskeyindex.csv"
+          python3 -u .github/scripts/validate_urls.py --base "$RUNNER_TEMP/base-whiskeyindex.csv"
+      - name: Scan all URLs
+        if: github.event_name != 'pull_request'
+        run: python3 -u .github/scripts/validate_urls.py

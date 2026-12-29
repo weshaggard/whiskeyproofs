@@ -28,6 +28,19 @@ workflow_dispatch:
 ```
 Allows manual triggering from the Actions tab.
 
+`validate-and-build` requires CSV structure validation and the Jekyll build
+using the checked-in `.ruby-version` and `Gemfile.lock`. It does not check live
+links. Only a push to `main` or a manual run on `main` can deploy.
+
+## Whiskey URL Diagnostics
+
+`check-whiskey-urls.yml` scans all whiskey URLs on Mondays at **07:43 UTC**
+and on manual runs. On PRs that touch the index or its URL checker, it checks
+only nonempty URLs on newly added entries or entries whose URL changed,
+comparing against the base of the PR merge commit. Definitively broken links
+fail this separate, advisory workflow without blocking the required Pages
+check; transient failures remain warnings.
+
 ## Discovery Source Health
 
 The `check-discovery-sources.yml` workflow runs daily at **08:17 UTC** (before
@@ -36,7 +49,8 @@ It runs independently, so a broken source does not block release discovery.
 
 The dependency-free checker reads the fallback source links directly from
 `.github/prompts/find-new-releases.prompt.md`, avoiding a separate URL list that
-could drift. It uses HTTPS GET requests with certificate verification, a
+could drift. The workflow checks out `.github/` only, not the label archive.
+The checker uses HTTPS GET requests with certificate verification, a
 20-second request timeout, and at most three retries for network errors, HTTP
 429, and HTTP 5xx. HTTP 4xx errors such as 403/404/410 fail immediately.
 
@@ -55,8 +69,8 @@ credentials are needed.
 
 To investigate, open the linked run, verify the source in a browser, update the
 discovery prompt if the URL moved, and manually rerun **Discovery Source Health**.
-Close the alert issue after a successful rerun. The monitor does not rewrite
-source URLs or whiskey data automatically.
+A successful run comments on the open alert with a link to that run and closes
+it. The monitor does not rewrite source URLs or whiskey data automatically.
 
 Local checks (from the repository root):
 
