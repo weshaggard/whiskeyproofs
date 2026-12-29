@@ -206,50 +206,70 @@ This script runs automatically via GitHub Actions on every pull request that mod
 
 ### validate_ttb_urls.py
 
-Validates all TTB IDs in the CSV file by checking if their generated URLs resolve correctly. This script follows the same URL generation logic used in `index.md`:
+Validates TTB IDs in the CSV file by checking if their generated URLs resolve correctly. This script follows the same URL generation logic used in `index.md`:
 - TTB IDs with prefix < 9 (00-08, representing 2000-2008) use the old `publicViewImage.do` format
 - TTB IDs with prefix >= 9 (09+, representing 2009 onward, plus 1980s-1990s) use the new `viewColaDetails.do` format
+
+Each checked ID is classified as one of:
+- **verified** – the registry returned the label page
+- **invalid** – the registry explicitly answered "Unable to process request" (the only result that is ever removed)
+- **unavailable** – the registry could not be reached or returned an error (HTTP 5xx/429/403, timeouts, DNS/network errors). These are retried with backoff and are **never** treated as invalid.
 
 **Usage:**
 ```bash
 # Dry run - check which TTB IDs would be removed (default)
 python3 .github/scripts/validate_ttb_urls.py
 
-# Actually remove invalid TTB IDs
+# Actually remove confirmed-invalid TTB IDs
 python3 .github/scripts/validate_ttb_urls.py --apply
 
-# Adjust delay between requests
-python3 .github/scripts/validate_ttb_urls.py --delay 0.5
+# Only check specific IDs, or only IDs added/changed relative to a git ref
+python3 .github/scripts/validate_ttb_urls.py --ids 23132001000515 24001001000123
+python3 .github/scripts/validate_ttb_urls.py --changed-since origin/main
+
+# Write a machine-readable summary for workflows
+python3 .github/scripts/validate_ttb_urls.py --changed-since origin/main --json-summary ttb-summary.json
 ```
 
 **Options:**
-- `--apply`: Actually remove invalid TTB IDs (default is dry-run mode)
-- `--delay N`: Delay between requests in seconds (default: 0.3)
+- `--apply`: Actually remove confirmed-invalid TTB IDs (default is dry-run mode)
 - `--csv PATH`: Specify CSV file path (default: _data/whiskeyindex.csv)
+- `--ids ID [ID ...]`: Only validate these IDs (space- or comma-separated)
+- `--changed-since REF`: Only validate IDs not present in the CSV at the given git ref
+- `--delay N`: Delay between requests in seconds (default: 0.3)
+- `--retries N`: Retries per ID for unavailable responses (default: 2)
+- `--backoff N`: Initial retry backoff in seconds, doubled per retry (default: 2.0)
+- `--timeout N`: Request timeout in seconds (default: 10)
+- `--max-unavailable-rate F`: If more than this fraction of checks are unavailable, treat the registry as down: stop early, make no CSV changes, and exit 3 (default: 0.2)
+- `--json-summary PATH`: Write a JSON summary (`status`, `exit_code`, `counts`, `invalid`, `unavailable`, `outage`, ...)
 
-**Features:**
-- Validates TTB IDs by making HTTP GET requests to generated URLs and checking response content
-- **Important:** Checks response body for "Unable to process request" error (TTB returns 200 even for invalid IDs)
-- Caches validation results to avoid redundant checks for duplicate TTB IDs
-- Provides detailed progress output and summary statistics
-- Dry-run mode by default to preview changes before applying
-- Automatically removes invalid TTB IDs from the CSV when using `--apply`
+**Exit codes:**
+- `0` – no confirmed-invalid IDs (some IDs may still be reported as unavailable warnings)
+- `1` – confirmed-invalid TTB IDs found (removed when `--apply` is used)
+- `2` – usage/input error (e.g. unknown git ref)
+- `3` – TTB registry unavailable (outage safety stop; the CSV was not modified)
 
 **Example Output:**
 ```
-Validating 354 TTB ID entries (173 unique IDs) from _data/whiskeyindex.csv...
-✓ [1/354] Angel's Envy Cask Strength - 2025 (TTB: 23132001000515)
-❌ [50/354] Example Product - Batch (TTB: 12345678901234)
+Validating 3 TTB ID entries (3 unique IDs) from _data/whiskeyindex.csv...
+
+✓ [1/3] TTB 23132001000515: verified
+❌ [2/3] TTB 12345678901234: invalid (TTB Error: Unable to process request; attempts=1)
    URL: https://ttbonline.gov/...
-   Error: TTB Error: Unable to process request
-...
+⚠️ [3/3] TTB 24001001000123: unavailable (HTTP 503; attempts=3)
+   URL: https://ttbonline.gov/...
+
+======================================================================
 VALIDATION SUMMARY
-Total TTB ID entries: 354
-Unique TTB IDs validated: 173
-Valid TTB IDs: 354
-Invalid TTB IDs: 0
+======================================================================
+TTB ID entries in scope: 3
+Unique TTB IDs in scope: 3
+Verified: 1
+Confirmed invalid: 1
+Registry unavailable: 1
 ```
 
+**Note:** The script performs content validation, not just HTTP status checks. The TTB website returns HTTP 200 even for invalid IDs but includes an error message "Unable to process request" in the response body.
 **Note:** The script performs content validation, not just HTTP status checks. The TTB website returns HTTP 200 even for invalid IDs but includes an error message "Unable to process request" in the response body.
 
 ### validate_urls.py
