@@ -14,9 +14,18 @@ This directory contains utility scripts for the Whiskey Proofs database.
 
 ## Available Scripts
 
+Pinned Python dependencies are in `requirements.txt` (all scripts, including EasyOCR) and `requirements-test.txt` (the lighter set the unit tests need). Run the script unit tests, which mock all network access, with:
+
+```bash
+pip install -r .github/scripts/requirements-test.txt
+python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+```
+
+The `validate-and-build` PR check runs these tests.
+
 ### find_new_ttb_labels.py
 
-Searches the TTB COLA Public Registry for new label approvals that are not yet in the `labels/` directory. This script is designed for automated discovery of new Kentucky whiskey labels.
+Searches the TTB COLA Public Registry for new whiskey approvals and requeues tracked labels with unfinished downloads or OCR.
 
 **Requirements:**
 ```bash
@@ -44,58 +53,35 @@ python3 .github/scripts/find_new_ttb_labels.py --help
 **Options:**
 - `--from DATE`: Start date in YYYY-MM-DD format (default: 7 days ago)
 - `--to DATE`: End date in YYYY-MM-DD format (default: today)
-- `--origin CODE`: TTB origin code (default: 22 for Kentucky)
+- `--origin CODE`: TTB origin code (default: all; use `22` for Kentucky)
 - `--class-from N`: Start of product class/type range (default: 100)
 - `--class-to N`: End of product class/type range (default: 150)
 - `--labels-dir PATH`: Path to labels directory (default: labels)
+- `--legacy-batch N`: Unverified legacy label folders (no `label_state.json`) to re-check per run (default: 25)
 - `--output FILE`: Output file to save results (JSON format)
 - `--verbose`, `-v`: Enable verbose output
 
 **Features:**
 - Searches TTB COLA Public Registry by date range and filters
-- Filters by origin code 22 (Kentucky) and product class 100-150 (whiskey)
-- Compares results against existing labels in `labels/` directory
-- Returns only new TTB IDs not yet downloaded
-- Saves results to JSON for further processing
-- Used by automated GitHub Action workflow
+- Filters by product class 100-150 (whiskey) and optionally by origin
+- Searches consecutive one-week windows and checks pagination against the registry's result count
+- Exits nonzero on failed or partial searches; when `--output` is set, the JSON still includes search state, collected candidates, and any saved backlog
 
 **Example Output:**
 ```
-============================================================
-TTB COLA Registry - New Label Finder
-============================================================
-
-Searching TTB registry:
-  Date range: 01/01/2025 to 01/15/2025
-  Origin code: 22 (Kentucky)
-  Product class/type: 100-150 (whiskey)
-  Found 20 TTB IDs in registry
-
-Found 177 existing TTB IDs in labels
-
-============================================================
-Results:
-  TTB IDs in registry: 20
-  Already in labels/: 0
-  New TTB IDs: 20
-============================================================
-
-Found 20 new TTB ID(s):
-  - 24241001000801: https://www.ttbonline.gov/...
-  - 24241001000804: https://www.ttbonline.gov/...
-  ...
+TTB search complete: 2025-01-01 to 2025-01-15, 3 page(s), 20 registry result(s), 2 label(s) to process (0 from backlog)
+  24241001000801: https://www.ttbonline.gov/...
+  24241001000804: https://www.ttbonline.gov/...
 ```
 
 **Automation:**
-This script runs automatically via the `.github/workflows/find-new-ttb-labels.yml` workflow:
-- Runs daily at 6 AM UTC (1 AM EST / 2 AM EDT)
-- Searches for labels from the past 7 days
-- Downloads any new labels found
-- Creates a PR with the new labels for review
+See [Daily New Label Discovery](#daily-new-label-discovery) for automation and recovery behavior.
 
 ### download_ttb_labels.py / download_ttb_labels.sh
 
 Downloads label images (front and back labels) from the TTB COLA Public Registry for all TTB IDs in the whiskeyindex.csv file. Creates a structured folder hierarchy under `labels/` with one folder per TTB ID.
+
+Install Pillow before running either version: `pip install Pillow`.
 
 **Usage (Shell script):**
 ```bash
@@ -133,20 +119,21 @@ python3 .github/scripts/download_ttb_labels.py --help
 **Options:**
 - `--ttbid TTBID`: Download labels for a specific TTB ID only (great for testing or one-off downloads)
 - `--limit N`: Only process first N TTB IDs (useful for testing)
-- `--skip-existing`: Skip TTB IDs that already have images (default: True)
+- `--skip-existing`: Reuse recorded, present attachments (default)
 - `--no-skip-existing`: Re-download all TTB IDs even if they exist
 - `--help`: Show help message
 
 **Features:**
 - Automatically reads unique TTB IDs from `_data/whiskeyindex.csv`
 - Can download a single specific TTB ID or process all TTB IDs
-- Downloads front and back label images from TTB website
+- Downloads and verifies every label image attachment from the registry
 - Creates organized folder structure: `labels/{TTBID}/`
 - Generates README.md for each TTB ID folder with metadata
 - Handles session cookies for authentication
-- Skips already-downloaded images by default (efficient for automation)
+- Records download and OCR status separately in `labels/{TTBID}/label_state.json`
+- Keeps successfully downloaded attachments when another attachment fails
 - Respects TTB server with delays between requests
-- Provides detailed progress output and summary statistics
+- Does not run OCR; use `extract_label_text.py --ttbid TTBID` separately (requires Pillow, pytesseract, and Tesseract)
 
 **Output Structure:**
 ```
@@ -187,7 +174,7 @@ Summary:
 - Not all TTB IDs have label images available online
 - Some older TTB IDs may not have images in the public registry
 - The script uses session-based authentication to access TTB images
-- SSL certificate verification is disabled due to TTB certificate issues
+- SSL certificate verification is disabled due to TTB certificate issues: `ttbonline.gov` serves only its leaf certificate without the Entrust intermediate, so verification fails with `requests`/certifi and Linux OpenSSL (it only passes where the OS fetches missing intermediates, as Windows does). Re-check before enabling verification in the TTB scripts, including `validate_ttb_urls.py`.
 
 ### validate_whiskey_data.py
 
@@ -262,9 +249,9 @@ python3 .github/scripts/validate_urls.py
 ```
 
 **Features:**
-- Validates URLs by making HTTP HEAD requests
+- Validates URLs by making HTTP HEAD requests, retrying with GET when a site rejects HEAD (405/501) or returns 403 to it
 - Caches validation results for duplicate URLs (performance optimization)
-- Treats Angel's Envy 403 errors as valid (bot protection)
+- Treats 403 responses that persist after the GET retry as transient warnings (bot protection)
 - Shows detailed progress with checkmarks for valid URLs
 - Provides summary statistics
 
@@ -448,36 +435,37 @@ TTB IDs can be added manually to the CSV file:
 
 The repository includes an automated workflow (`.github/workflows/find-new-ttb-labels.yml`) that:
 
-1. **Runs Daily** at 6 AM UTC (1 AM EST / 2 AM EDT)
-2. **Searches TTB Registry** for new Kentucky whiskey labels from the past 7 days
-3. **Downloads New Labels** to the `labels/` directory
-4. **Creates Pull Requests** automatically when new labels are found
+1. **Runs daily** at 15:00 UTC.
+2. **Searches the TTB Registry** for whiskey approvals across all origins.
+3. **Downloads attachments and runs OCR** for new or unfinished labels.
+4. **Creates or resumes a pull request** for the available label changes.
 
-**What the workflow does:**
-- Searches TTB COLA Public Registry with filters:
-  - Origin code: 22 (Kentucky)
-  - Product class/type: 100-150 (whiskey)
-  - Date range: Past 7 days (configurable)
-- Compares results against existing `labels/` directory
-- Downloads label images for any new TTB IDs found
-- Creates a PR with:
-  - Summary of new labels found
-  - Date range searched
-  - List of new TTB IDs
-  - Downloaded label images
+The workflow retries tracked labels even outside the current search window and
+restores only the tracked images needed for those IDs from the sparse
+checkout. Legacy folders without `label_state.json` are never treated as
+complete: each run re-checks up to 25 of them (newest TTB IDs first, set with
+`--legacy-batch`) against the registry's full attachment inventory, reuses
+images they already have, and downloads any missing attachments. Existing
+extracted text is kept as-is; OCR runs only when a folder has no extracted text
+or new images were downloaded for it.
+
+The job summary and diagnostics artifact distinguish a confirmed empty search
+from a failed or incomplete run. A failed page, missing image, or OCR error
+fails the run while allowing available work to be published. OCR that runs
+successfully but finds no readable text is not a failure.
 
 **Manual Trigger:**
 The workflow can also be triggered manually from the GitHub Actions tab with custom date ranges:
 1. Go to Actions → Find New TTB Labels
 2. Click "Run workflow"
-3. Optionally specify custom start/end dates
+3. Optionally specify custom start/end dates in `YYYY-MM-DD` format
 4. Click "Run workflow" to start
 
 **Review Process:**
 1. Automated PR is created with new labels
 2. Review the label images in the `labels/` directory
-3. Verify labels are for Kentucky whiskey products
+3. Verify labels are for whiskey products
 4. Consider adding entries to `_data/whiskeyindex.csv` if new products
 5. Merge PR to add labels to the repository
 
-This automation ensures the repository stays up-to-date with the latest TTB label approvals for Kentucky whiskey.
+See [workflow triggers](../WORKFLOW_TRIGGERS.md#ttb-label-discovery) for the catch-up window and bot PR behavior.
