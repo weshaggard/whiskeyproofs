@@ -21,10 +21,29 @@
   padding: 8px 12px;
 }
 
-.whiskey-table th {
+.whiskey-table thead th {
+  padding: 0;
   cursor: pointer;
   user-select: none;
   transition: background-color 0.2s ease;
+}
+
+.whiskey-table .table-control {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.whiskey-table .table-control:focus-visible {
+  outline: 2px solid #522510;
+  outline-offset: -2px;
 }
 
 .whiskey-table th:hover {
@@ -102,6 +121,10 @@ h1 {
   padding: 0 !important;
 }
 
+.whiskey-table .expand-icon .table-control {
+  padding: 0;
+}
+
 .expand-arrow {
   display: inline-block;
   transition: transform 0.2s ease;
@@ -148,7 +171,7 @@ h1 {
     font-size: 0.8em;
   }
   
-  .whiskey-table th,
+  .whiskey-table thead .table-control,
   .whiskey-table td {
     padding: 6px 8px;
   }

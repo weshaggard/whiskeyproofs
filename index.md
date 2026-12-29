@@ -17,21 +17,23 @@ description: "Comprehensive searchable index of bourbon and whiskey batches. Fin
 <table class="whiskey-table" id="whiskeyTable" role="table" aria-label="Whiskey and Bourbon Batch Information Index">
   <thead>
     <tr>
-      <th style="width: auto; cursor: pointer;" onclick="toggleAllGroups()">
-        <span id="toggle-all-icon">▶</span>
+      <th scope="col">
+        <button type="button" class="table-control" id="toggle-all-groups" onclick="toggleAllGroups()" aria-label="All batch groups" aria-expanded="false">
+          <span id="toggle-all-icon" aria-hidden="true">▶</span>
+        </button>
       </th>
-      <th onclick="sortTable(1)" style="cursor: pointer;" scope="col">Name</th>
-      <th onclick="sortTable(2)" style="cursor: pointer;" scope="col">Batch</th>
-      <th onclick="sortTable(3)" style="cursor: pointer;" scope="col">Age</th>
-      <th onclick="sortTable(4)" style="cursor: pointer;" scope="col">Proof</th>
-      <th onclick="sortTable(5)" style="cursor: pointer;" scope="col">Release Year</th>
+      <th scope="col"><button type="button" class="table-control" onclick="sortTable(1)">Name</button></th>
+      <th scope="col"><button type="button" class="table-control" onclick="sortTable(2)">Batch</button></th>
+      <th scope="col"><button type="button" class="table-control" onclick="sortTable(3)">Age</button></th>
+      <th scope="col"><button type="button" class="table-control" onclick="sortTable(4)">Proof</button></th>
+      <th scope="col"><button type="button" class="table-control" onclick="sortTable(5)">Release Year</button></th>
     </tr>
   </thead>
   <tbody>
    {% for whiskey in site.data.whiskeyindex %}
-   <tr data-name="{{ whiskey.Name }}">
+   <tr data-name="{{ whiskey.Name | escape }}">
      <td class="expand-icon"></td>
-     <td>{{ whiskey.Name }}</td>
+     <td>{{ whiskey.Name | escape }}</td>
      <td>
        {%- if whiskey.url and whiskey.url != '' -%}
          <a href="{{ whiskey.url | escape }}" target="_blank" rel="noopener">{{ whiskey.Batch }}</a>
@@ -72,8 +74,8 @@ This whiskey proof index is maintained as a free resource for bourbon and whiske
 ### How to use
 
 1. Use the search bar to filter by whiskey name, batch number, proof, or any other field
-2. Click column headers to sort the data
-3. Click the arrow icon to expand/collapse batch groups for easier viewing
+2. Select a column header button to sort the data
+3. Use the arrow buttons to expand or collapse batch groups. With a keyboard, use Tab to move between controls and Enter or Space to activate them.
 
 ### How to help
 

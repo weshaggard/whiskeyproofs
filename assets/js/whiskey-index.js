@@ -1,9 +1,8 @@
 // Global state for grouped data
-var groupedData = {};
-var expandedGroups = {};
-var currentSortColumn = -1;
+var groupedData = Object.create(null);
+var expandedGroups = Object.create(null);
+var currentSortColumn = 1;
 var currentSortDirection = 1; // 1 for ascending, -1 for descending
-var allExpanded = false; // Track whether all groups are expanded
 
 // Initialize table grouping on page load
 document.addEventListener('DOMContentLoaded', function() {
@@ -17,7 +16,6 @@ function initializeGroupedTable() {
   var rows = Array.from(tbody.getElementsByTagName("tr"));
   
   // Group rows by name
-  groupedData = {};
   rows.forEach(function(row) {
     var name = row.getAttribute('data-name');
     if (!groupedData[name]) {
@@ -38,193 +36,78 @@ function initializeGroupedTable() {
     });
   });
   
-  // Clear tbody
-  tbody.innerHTML = '';
-  
-  // Recreate table with grouped rows
-  Object.keys(groupedData).sort().forEach(function(name) {
-    var group = groupedData[name];
-    
-    // Create group header row from first item
-    var headerRow = document.createElement('tr');
-    headerRow.classList.add('group-header');
-    headerRow.setAttribute('data-group-name', name);
-    
-    var expandCell = document.createElement('td');
-    expandCell.classList.add('expand-icon');
-    if (group.length > 1) {
-      expandCell.innerHTML = '<span class="expand-arrow">▶</span>';
-      expandCell.style.cursor = 'pointer';
-      expandCell.onclick = function() {
-        toggleGroup(name);
-      };
-    }
-    headerRow.appendChild(expandCell);
-    
-    var nameCell = document.createElement('td');
-    if (group.length > 1) {
-      nameCell.innerHTML = name + ' <span class="batch-count">(' + group.length + ')</span>';
-    } else {
-      nameCell.textContent = name;
-    }
-    headerRow.appendChild(nameCell);
-    
-    // Add data from first item
-    var batchCell = document.createElement('td');
-    batchCell.innerHTML = group[0].batchHTML;
-    headerRow.appendChild(batchCell);
-    
-    var ageCell = document.createElement('td');
-    ageCell.textContent = group[0].age;
-    headerRow.appendChild(ageCell);
-    
-    var proofCell = document.createElement('td');
-    proofCell.textContent = group[0].proof;
-    headerRow.appendChild(proofCell);
-    
-    var yearCell = document.createElement('td');
-    yearCell.textContent = group[0].releaseYear;
-    headerRow.appendChild(yearCell);
-    
-    tbody.appendChild(headerRow);
-    
-    // Add detail rows (collapsed by default if more than one)
-    // Start from index 1 to skip the first item (already shown in header row)
-    if (group.length > 1) {
-      for (var i = 1; i < group.length; i++) {
-        var detailRow = document.createElement('tr');
-        detailRow.classList.add('group-detail');
-        detailRow.classList.add('collapsed');
-        detailRow.setAttribute('data-group-name', name);
-        
-        // Empty expand icon cell
-        detailRow.appendChild(document.createElement('td'));
-        
-        // Add name cell for expanded rows
-        var detailNameCell = document.createElement('td');
-        detailNameCell.textContent = name;
-        detailRow.appendChild(detailNameCell);
-        
-        // Add batch data
-        var detailBatch = document.createElement('td');
-        detailBatch.innerHTML = group[i].batchHTML;
-        detailRow.appendChild(detailBatch);
-        
-        var detailAge = document.createElement('td');
-        detailAge.textContent = group[i].age;
-        detailRow.appendChild(detailAge);
-        
-        var detailProof = document.createElement('td');
-        detailProof.textContent = group[i].proof;
-        detailRow.appendChild(detailProof);
-        
-        var detailYear = document.createElement('td');
-        detailYear.textContent = group[i].releaseYear;
-        detailRow.appendChild(detailYear);
-        
-        tbody.appendChild(detailRow);
-      }
+  var sortedGroupNames = Object.keys(groupedData).sort();
+  sortedGroupNames.forEach(function(name) {
+    if (groupedData[name].length > 1) {
       expandedGroups[name] = false;
-    } else {
-      expandedGroups[name] = true;
     }
   });
+  renderGroupedRows(tbody, sortedGroupNames);
+  updateSortHeader(table);
 }
 
 // Toggle group expand/collapse
 function toggleGroup(groupName) {
-  var table = document.getElementById("whiskeyTable");
-  var rows = table.getElementsByTagName("tr");
-  var isExpanded = expandedGroups[groupName];
-  
-  for (var i = 0; i < rows.length; i++) {
-    var row = rows[i];
+  var expanded = !expandedGroups[groupName];
+  expandedGroups[groupName] = expanded;
+
+  document.querySelectorAll('#whiskeyTable tbody tr').forEach(function(row) {
     if (row.getAttribute('data-group-name') === groupName) {
-      if (row.classList.contains('group-header')) {
-        var arrow = row.querySelector('.expand-arrow');
-        if (arrow) {
-          arrow.textContent = isExpanded ? '▶' : '▼';
-        }
-      } else if (row.classList.contains('group-detail')) {
-        if (isExpanded) {
-          row.classList.add('collapsed');
-        } else {
-          row.classList.remove('collapsed');
-        }
-      }
-    }
-  }
-  
-  expandedGroups[groupName] = !isExpanded;
-}
-
-// Expand all groups
-function expandAllGroups() {
-  var table = document.getElementById("whiskeyTable");
-  var rows = table.getElementsByTagName("tr");
-  
-  for (var i = 0; i < rows.length; i++) {
-    var row = rows[i];
-    if (row.classList.contains('group-header')) {
-      var arrow = row.querySelector('.expand-arrow');
-      if (arrow) {
-        arrow.textContent = '▼';
-      }
-    } else if (row.classList.contains('group-detail')) {
-      row.classList.remove('collapsed');
-    }
-  }
-  
-  // Update all expanded states
-  Object.keys(expandedGroups).forEach(function(key) {
-    expandedGroups[key] = true;
-  });
-  allExpanded = true;
-  updateToggleAllIcon();
-}
-
-// Collapse all groups
-function collapseAllGroups() {
-  var table = document.getElementById("whiskeyTable");
-  var rows = table.getElementsByTagName("tr");
-  
-  for (var i = 0; i < rows.length; i++) {
-    var row = rows[i];
-    if (row.classList.contains('group-header')) {
-      var arrow = row.querySelector('.expand-arrow');
-      if (arrow) {
-        arrow.textContent = '▶';
-      }
-    } else if (row.classList.contains('group-detail')) {
-      row.classList.add('collapsed');
-    }
-  }
-  
-  // Update all expanded states
-  Object.keys(expandedGroups).forEach(function(key) {
-    if (groupedData[key] && groupedData[key].length > 1) {
-      expandedGroups[key] = false;
+      updateGroupRow(row, expanded);
     }
   });
-  allExpanded = false;
-  updateToggleAllIcon();
+  updateToggleAllButton();
+}
+
+function updateGroupRow(row, expanded) {
+  if (row.classList.contains('group-detail')) {
+    row.classList.toggle('collapsed', !expanded);
+  } else {
+    var button = row.querySelector('.table-control');
+    if (button) {
+      updateExpandButton(button, expanded);
+    }
+  }
+}
+
+function setAllGroupsExpanded(expanded) {
+  document.querySelectorAll('#whiskeyTable tbody tr').forEach(function(row) {
+    updateGroupRow(row, expanded);
+  });
+  Object.keys(expandedGroups).forEach(function(name) {
+    expandedGroups[name] = expanded;
+  });
+  updateToggleAllButton();
 }
 
 // Toggle all groups between expanded and collapsed
 function toggleAllGroups() {
-  if (allExpanded) {
-    collapseAllGroups();
-  } else {
-    expandAllGroups();
-  }
+  setAllGroupsExpanded(!areAllGroupsExpanded());
 }
 
-// Update the toggle all icon in the header
-function updateToggleAllIcon() {
-  var toggleIcon = document.getElementById('toggle-all-icon');
-  if (toggleIcon) {
-    toggleIcon.textContent = allExpanded ? '▼' : '▶';
+function areAllGroupsExpanded() {
+  var groupNames = Object.keys(expandedGroups);
+  return groupNames.length > 0 && groupNames.every(function(name) {
+    return expandedGroups[name];
+  });
+}
+
+function updateToggleAllButton() {
+  updateExpandButton(document.getElementById('toggle-all-groups'), areAllGroupsExpanded());
+}
+
+function updateExpandButton(button, expanded) {
+  button.setAttribute('aria-expanded', expanded);
+  button.firstElementChild.textContent = expanded ? '▼' : '▶';
+}
+
+function updateSortHeader(table) {
+  var previousHeader = table.tHead.querySelector('[aria-sort]');
+  if (previousHeader) {
+    previousHeader.removeAttribute('aria-sort');
   }
+  table.tHead.rows[0].cells[currentSortColumn].setAttribute(
+    'aria-sort', currentSortDirection === 1 ? 'ascending' : 'descending');
 }
 
 // Sort table functionality - sorts groups by selected column
@@ -239,9 +122,6 @@ function sortTable(columnIndex) {
     currentSortColumn = columnIndex;
     currentSortDirection = 1; // Default to ascending
   }
-  
-  // Save current expanded state
-  var savedExpandedState = Object.assign({}, expandedGroups);
   
   // Get column name for sorting
   var columnMap = {
@@ -284,7 +164,12 @@ function sortTable(columnIndex) {
   
   // Rebuild the table with sorted groups
   var table = document.getElementById("whiskeyTable");
-  var tbody = table.getElementsByTagName("tbody")[0];
+  renderGroupedRows(table.tBodies[0], sortedGroupNames);
+  updateSortHeader(table);
+  filterTable();
+}
+
+function renderGroupedRows(tbody, sortedGroupNames) {
   tbody.innerHTML = '';
   
   sortedGroupNames.forEach(function(name) {
@@ -298,20 +183,29 @@ function sortTable(columnIndex) {
     var expandCell = document.createElement('td');
     expandCell.classList.add('expand-icon');
     if (group.length > 1) {
-      expandCell.innerHTML = '<span class="expand-arrow">' + 
-        (savedExpandedState[name] ? '▼' : '▶') + '</span>';
-      expandCell.style.cursor = 'pointer';
-      expandCell.onclick = function() {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'table-control';
+      button.setAttribute('aria-label', 'Batches for ' + name);
+      var arrow = document.createElement('span');
+      arrow.className = 'expand-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      button.appendChild(arrow);
+      updateExpandButton(button, expandedGroups[name]);
+      button.onclick = function() {
         toggleGroup(name);
       };
+      expandCell.appendChild(button);
     }
     headerRow.appendChild(expandCell);
     
     var nameCell = document.createElement('td');
+    nameCell.textContent = name;
     if (group.length > 1) {
-      nameCell.innerHTML = name + ' <span class="batch-count">(' + group.length + ')</span>';
-    } else {
-      nameCell.textContent = name;
+      var count = document.createElement('span');
+      count.className = 'batch-count';
+      count.textContent = '(' + group.length + ')';
+      nameCell.append(' ', count);
     }
     headerRow.appendChild(nameCell);
     
@@ -339,7 +233,7 @@ function sortTable(columnIndex) {
       for (var i = 1; i < group.length; i++) {
         var detailRow = document.createElement('tr');
         detailRow.classList.add('group-detail');
-        if (!savedExpandedState[name]) {
+        if (!expandedGroups[name]) {
           detailRow.classList.add('collapsed');
         }
         detailRow.setAttribute('data-group-name', name);
@@ -373,12 +267,6 @@ function sortTable(columnIndex) {
       }
     }
   });
-  
-  // Restore expanded state
-  expandedGroups = savedExpandedState;
-  
-  // Reapply search filter after sorting
-  filterTable();
 }
 
 // Filter table functionality (updated for grouped table)
@@ -389,7 +277,7 @@ function filterTable() {
   
   // If searching, expand all groups
   if (searchInput !== "") {
-    expandAllGroups();
+    setAllGroupsExpanded(true);
   }
   
   for (var i = 1; i < rows.length; i++) {
