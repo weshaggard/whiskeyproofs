@@ -1,0 +1,46 @@
+# TTB COLA Label Images - TTBID 26353001000185
+
+**Brand Name:** DATE NIGHT
+
+**Issue Date:** 12/29/2026
+
+**Origin Code:** 22
+
+**Product Class/Type:** 101
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26353001000185)
+
+## Label Images
+
+### Label 1
+
+![Label 1](./label_1.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Proof:** 100
+**Detected Age:** 10 Years
+
+### Label 1
+
+DATE NIGHT
+Bouibon
+SIP
+C O NNE C T
+INDUL G E
+KENTUCKY STRAIGHT BOURBON
+WHISKEY
+AGED 10 YR
+ALC. BY VOL. 50%
+PROOF
+100
+750 mL
+GOVERNMENT WARNING: (1) ACCORDING TO THE SURGEON GENERAL, WOMEN SHOULD
+BOTTLED BY
+NOT DRINK ALCOHOLIC BEVERAGES DURING PREGNANCY BECAUSE OF THE RISK OF BIRTH
+AMERICAN BOURBON COMPANY
+DEFECTS. (2) CONSUMPTION OF ALCOHOLIC BEVERAGES IMPAIRS YOUR ABILITY TO DRIVE A
+CAR OR OPERATE MACHINERY, AND MAY CAUSE HEALTH PROBLEMS.
+SHELBYVILLE, KY
