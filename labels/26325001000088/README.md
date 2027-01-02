@@ -1,0 +1,62 @@
+# TTB COLA Label Images - TTBID 26325001000088
+
+**Brand Name:** ROOSTERS RISE -N- SHINE DISTILLERY
+
+**Fanciful Name:** PRATERS PRIDE WHISKEY
+
+**Issue Date:** 12/28/2026
+
+**Origin Code:** 05
+
+**Product Class/Type:** 140
+
+**Source:** [TTB Public COLA Registry](https://ttbonline.gov/colasonline/viewColaDetails.do?action=publicFormDisplay&ttbid=26325001000088)
+
+## Label Images
+
+### Label 1
+
+![Label 1](./label_1.jpg)
+
+## Extracted Label Text
+
+*Text extracted via OCR - may contain errors*
+
+**Detected Proof:** 90
+**Detected Age:** 2 Years
+
+### Label 1
+
+GOVERNMENT WARNING:
+(I) ACCORDING TO THE SURGEON GENERAL
+Reostens
+WOMEN SHOULD NOT DRINK ALCOHOLIC BEVERAGES
+DURING PREGNANCY BECAUSE OF THE RISK OF BIRTH DEFECTS
+(21 CONSUMPTION OF ALCOHOLIC BEVERAGES [MPAIRS
+Rise-N-Shine
+YOUR ABILITY TO DRIVE A CAR OR OPERATE MACHINERY
+AND MAY CAUSE HEALTH PROBLEMS
+DISTILLERY
+Coy B.v
+Reostens
+Rise-N-Shine
+DISTILLERY
+PRATERS PRIDE
+WHISKEY
+750ML
+90 PROOF / 45% ALC. BY VOL
+BARREL-AGED WHISKEY
+AGED OVER 2 YEARS
+AGED OVER 2 YEARS
+PRODUCT OF THE USA:
+50028
+15438
+750 ML
+IgOPROOF
+PLEASE ENJOY RESPONSIBLY,
+BOTTLED BY: ROOSTERS RISE -N: SHINE DISTILLERY
+MONETA, VA
+45% ALC BY VOL
+DlstLLeD AT: DALIS Vallev dltillem
+IL67 DHVIS VaLlEY RD
+ElrIL RETREAT; VA , 24368
